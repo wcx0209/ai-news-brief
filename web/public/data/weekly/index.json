@@ -2,6 +2,26 @@
   "editions": [
     {
       "canonical_urls": {
+        "en": "https://polyemergence.com/en/weekly/2026-11-23/",
+        "zh": "https://polyemergence.com/zh/weekly/2026-11-23/"
+      },
+      "en": {
+        "dek": "This selection highlights recent advances where AI agents assist in system migration, mathematical proof compression, and quantum algorithm optimization, while noting that rigorous verification remains essential.",
+        "title": "AI Agents Refactor Core Systems and Advanced Algorithms"
+      },
+      "id": "2026-11-23",
+      "json_url": "https://polyemergence.com/data/weekly/2026-11-23.json",
+      "modified_at": "2026-11-30T23:00:23.045299Z",
+      "published_at": "2026-11-30T23:00:23.045299Z",
+      "week_end": "2026-11-29",
+      "week_start": "2026-11-23",
+      "zh": {
+        "dek": "本期精选展示了AI代理在系统迁移、数学证明精简与量子算法优化中的新进展，同时提示了软件和理论设计仍需审慎验证。",
+        "title": "AI代理重构系统与前沿算法"
+      }
+    },
+    {
+      "canonical_urls": {
         "en": "https://polyemergence.com/en/weekly/2026-11-16/",
         "zh": "https://polyemergence.com/zh/weekly/2026-11-16/"
       },
@@ -41,7 +61,7 @@
       }
     }
   ],
-  "latest": "2026-11-16",
-  "modified_at": "2026-11-25T01:31:10.742917Z",
+  "latest": "2026-11-23",
+  "modified_at": "2026-11-30T23:00:23.045299Z",
   "schema_version": 1
 }

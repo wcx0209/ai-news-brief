@@ -1,0 +1,681 @@
+{
+  "coverage": {
+    "fields": [
+      {
+        "domain": "ai",
+        "domain_labels": {
+          "en": "Artificial Intelligence",
+          "zh": "人工智能"
+        },
+        "qualified_count": 79,
+        "selected_count": 4
+      },
+      {
+        "domain": "programmable_life",
+        "domain_labels": {
+          "en": "Biotech & Programmable Life",
+          "zh": "生物技术与可编程生命"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      },
+      {
+        "domain": "energy_storage",
+        "domain_labels": {
+          "en": "Energy & Storage",
+          "zh": "新能源与能源储存"
+        },
+        "qualified_count": 6,
+        "selected_count": 1
+      },
+      {
+        "domain": "robotics_autonomy",
+        "domain_labels": {
+          "en": "Robotics & Autonomous Systems",
+          "zh": "机器人与自主系统"
+        },
+        "qualified_count": 8,
+        "selected_count": 1
+      },
+      {
+        "domain": "quantum_technology",
+        "domain_labels": {
+          "en": "Quantum Technology",
+          "zh": "量子技术"
+        },
+        "qualified_count": 13,
+        "selected_count": 1
+      },
+      {
+        "domain": "space_economy",
+        "domain_labels": {
+          "en": "Space Economy",
+          "zh": "太空经济"
+        },
+        "qualified_count": 4,
+        "selected_count": 1
+      },
+      {
+        "domain": "advanced_materials",
+        "domain_labels": {
+          "en": "Advanced Materials & Nanotechnology",
+          "zh": "新材料与纳米技术"
+        },
+        "qualified_count": 5,
+        "selected_count": 0
+      },
+      {
+        "domain": "neurotechnology",
+        "domain_labels": {
+          "en": "Neurotechnology & Human Interfaces",
+          "zh": "神经科技与人机接口"
+        },
+        "qualified_count": 2,
+        "selected_count": 1
+      },
+      {
+        "domain": "climate_water_environment",
+        "domain_labels": {
+          "en": "Climate, Water & Environmental Engineering",
+          "zh": "气候、水与环境工程"
+        },
+        "qualified_count": 3,
+        "selected_count": 0
+      },
+      {
+        "domain": "agrifood_technology",
+        "domain_labels": {
+          "en": "Agriculture & Food Technology",
+          "zh": "农业与食品科技"
+        },
+        "qualified_count": 1,
+        "selected_count": 0
+      },
+      {
+        "domain": "advanced_manufacturing",
+        "domain_labels": {
+          "en": "Advanced Manufacturing & Industrial Infrastructure",
+          "zh": "新制造与产业基础设施"
+        },
+        "qualified_count": 8,
+        "selected_count": 0
+      }
+    ],
+    "scope": "loaded_archive_only"
+  },
+  "en": {
+    "dek": "This selection highlights recent advances where AI agents assist in system migration, mathematical proof compression, and quantum algorithm optimization, while noting that rigorous verification remains essential.",
+    "early_signals": [
+      {
+        "event_id": "weekly-0f51f9146141b706",
+        "evidence_ids": [
+          "ba6ccb8a-5c94-4ee8-8aee-c25a0b59ec96"
+        ],
+        "title": "US Clears SpaceX to Launch Up to One Million Orbital Data Center Satellites",
+        "uncertainty": "The actual deployment timeline, technical feasibility, and business model remain in early exploratory stages.",
+        "what_changed": "The US Federal Communications Commission has authorized SpaceX to launch up to one million satellites to build data centers in space under an approval valid until 2040.",
+        "why_it_matters": "This highlights long-term speculations around moving AI computing infrastructure into orbit to tap into continuous solar power."
+      },
+      {
+        "event_id": "weekly-b7dda2d49fd3d3b0",
+        "evidence_ids": [
+          "b0c97e2a-1f38-478f-aa32-aeb4ad55316c"
+        ],
+        "title": "Experts Warn AI Labs May Be Hiding Massive Breakthroughs in Cryptography",
+        "uncertainty": "Definitive public evidence regarding the specific capabilities and immediate threats of such breakthroughs is absent.",
+        "what_changed": "Computer scientists and mathematicians indicate that recent mathematical advances made by top AI models suggest they might soon threaten traditional cryptography used to protect secret communications.",
+        "why_it_matters": "This sparks discussions on whether future digital security systems may require preemptive upgrades."
+      }
+    ],
+    "follow_up": {
+      "available": false,
+      "items": [],
+      "note": "This edition does not include an item-by-item comparison with an earlier issue."
+    },
+    "lead": {
+      "evidence_ids": [
+        "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+        "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7"
+      ],
+      "text": "This issue covers recent developments in AI agent-assisted production API migration, formal mathematical proof compression, quantum algorithm optimization, cross-linguistic neural code analysis, protein design, and commercial aerospace chip financing. These selected examples outline how technical teams are introducing automated agents into system performance optimization and frontier theoretical exploration."
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-2b232aeda9cd4b4e",
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4"
+        ],
+        "title": "Anthropic Migrates Messages API from Python to Rust Using Autonomous Agents",
+        "uncertainty": "The specific implementation details of the migration, long-term stability against rare edge cases, and reproduction costs in other complex systems remain unestablished by the supplied material.",
+        "what_changed": "Anthropic reports it migrated its core Messages API from Python to Rust. By turning production traffic into a verifier and deploying autonomous agents to fix discrepancies, the new API achieves about 70 percent less CPU usage per request and cuts median time to first token by about 20 percent without taking the service offline.",
+        "why_it_matters": "This demonstrates that given reliable verification mechanisms, AI agents can assist in rewriting underlying codebases for large core production systems, yielding significant performance gains."
+      },
+      {
+        "event_id": "weekly-f472be50a4033749",
+        "evidence_ids": [
+          "70d56b98-edd8-4909-a9c6-fcfad49c04a4"
+        ],
+        "title": "XPeng Tech Day 2026: Robotaxi Unmanned Operations and Humanoid Robot IRON Debut",
+        "uncertainty": "Specific mass-production schedules, regulatory approval progress abroad, and actual commercial returns are not established by the text.",
+        "what_changed": "At its tech day, XPeng announced that its humanoid robot IRON delivered an unscripted speech without human remote control, while its second-generation VLA technology is expanding into L4 Robotaxi demo operations and subscription-based driving assistance.",
+        "why_it_matters": "This showcases an exploratory path of extending autonomous driving technology foundations into humanoid robotics and advanced commercial operations."
+      },
+      {
+        "event_id": "weekly-13cf316e91ad1318",
+        "evidence_ids": [
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "title": "Finding Faster Quantum Algorithms with Agents and Formal Verification",
+        "uncertainty": "The actual execution of these optimized quantum circuits on early error-corrected quantum hardware still awaits future physical hardware developments.",
+        "what_changed": "Google researchers report that teams of Gemini 4 AI agents, guided by formal theorem proving in Lean, successfully optimized quantum algorithms for fields like nuclear fusion and drug discovery, reducing resource costs across benchmarks and open-sourcing their Lean library and solutions on GitHub.",
+        "why_it_matters": "Combining multi-agent collaboration with formal mathematical proof offers a new pathway for exploring resource-intensive algorithms in complex scientific domains."
+      },
+      {
+        "event_id": "weekly-9bb84f2904955491",
+        "evidence_ids": [
+          "4a196a5c-12d1-4d69-aa0f-87e3a4a2765c"
+        ],
+        "title": "MIT Study Finds Human Brain Uses a Universal Neural Code for All Languages",
+        "uncertainty": "The finding relies on specific subject samples and existing model predictions; cross-population universality and clinical translation boundaries remain open.",
+        "what_changed": "MIT researchers used multilingual AI models to analyze brain scans of people speaking 21 different languages, publishing a study in Nature Neuroscience showing that human brains process language in a universal way despite vastly different grammar and structures.",
+        "why_it_matters": "This deepens our understanding of human brain language processing mechanisms and holds potential for extending AI-based brain health tools to more languages."
+      },
+      {
+        "event_id": "weekly-a3af2a188036a34b",
+        "evidence_ids": [
+          "88a62cca-9a90-4b36-a966-23c7440cc62d"
+        ],
+        "title": "GPT-6 Models Demonstrate Intrinsic Protein-Design Capabilities",
+        "uncertainty": "Specialized models were still used to help filter and select candidates, and complete protein structure prediction remains a documented weakness.",
+        "what_changed": "OpenAI reports its GPT-6 family of models can design new protein shapes and chemical sequences using reasoning and code without specialized biology tools. In laboratory tests with partner Onava, engineered proteins showed evidence of binding across multiple targets.",
+        "why_it_matters": "This suggests that general-purpose foundation models may possess cross-disciplinary reasoning capabilities to directly participate in molecular design."
+      },
+      {
+        "event_id": "weekly-2d5c0dc4f44d6988",
+        "evidence_ids": [
+          "6236a45e-8df4-46d2-a089-e4b2b69b0083"
+        ],
+        "title": "Huawei Veterans Turn Chip Startup Starsemi into Multi-Billion Unicorn",
+        "uncertainty": "The company remains in a high-R&D-spend, pre-profit stage, facing ongoing market competition and Hong Kong Stock Exchange review uncertainties.",
+        "what_changed": "Shanghai-based baseband chip maker Starsemi secured CSRC filing for a Hong Kong IPO after raising nearly 1.5 billion yuan across three rounds in 2026, rebounding from earlier valuation cuts and funding crunches.",
+        "why_it_matters": "This reflects the phased development of low-earth orbit satellite communications and commercial aerospace supply chains under policy and capital support."
+      },
+      {
+        "event_id": "weekly-4c461f17099d7842",
+        "evidence_ids": [
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7"
+        ],
+        "title": "Anthropic Researchers Shrink Riemann Hypothesis Proof by 99.5 Percent Using AI",
+        "uncertainty": "The streamlined version has currently passed only machine verification; no mathematician has yet read it in full.",
+        "what_changed": "Anthropic researcher Luke Sernau and colleagues, working with Claude, reduced a massive 17.4-million-line formal proof of the Riemann hypothesis down to about 76,000 lines, cutting compilation time from 21 hours to 1–2 hours and passing multiple independent cross-verifications.",
+        "why_it_matters": "This demonstrates the feasibility of drastically compressing formal mathematical proof code volume through unrolling, cross-boundary simplification, and refactoring."
+      },
+      {
+        "event_id": "weekly-0067e1e23bc778cf",
+        "evidence_ids": [
+          "e2844c03-ff87-46a8-a828-84fb7a10f7d0"
+        ],
+        "title": "China's Energy Storage Shifts from Scale Expansion to Value Realization",
+        "uncertainty": "Specific regional implementation details and the practical effectiveness of market trading mechanisms remain to be tested over time.",
+        "what_changed": "China released a new implementation plan for energy storage shifting the industry focus from rapid capacity expansion to market-driven value realization and independent regulation resources.",
+        "why_it_matters": "This aims to resolve spatial mismatches and revenue challenges in the energy storage industry through optimized deployment and capacity tariff mechanisms."
+      }
+    ],
+    "next_watch": [
+      {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4"
+        ],
+        "text": "Will Anthropic's agent-assisted Rust migration method be widely adopted in other enterprise production systems?"
+      },
+      {
+        "evidence_ids": [
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7"
+        ],
+        "text": "What will be the outcome of subsequent mathematician community reviews on the streamlined 76,000-line Riemann hypothesis proof?"
+      },
+      {
+        "evidence_ids": [
+          "6236a45e-8df4-46d2-a089-e4b2b69b0083"
+        ],
+        "text": "Can Starsemi successfully complete its Hong Kong IPO and alleviate pre-profit financial pressures?"
+      }
+    ],
+    "synthesis": {
+      "consequence": {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "support": "selection_based",
+        "text": "If the performance gains and cost reductions reported in these studies hold up in broader practice, software engineering teams and quantum researchers can refactor legacy systems and explore complex algorithms much more efficiently.",
+        "title": "Enhancing System Performance and Reducing R&D Overhead"
+      },
+      "evidence_ids": [
+        "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+        "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+        "8221d01b-8314-494d-b23b-01569292d27e"
+      ],
+      "intro": "Taken together, the selected reports from Anthropic and Google on system migration, mathematical proof compression, and quantum algorithm optimization illustrate that AI agents are actively deployed to rewrite core codebases, shrink formal proofs, and find more efficient circuit instructions.",
+      "limits": "These observations rest on a single week of published research reports and official announcements; their long-term reliability and cross-environment applicability remain to be established.",
+      "signal": {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "support": "selection_based",
+        "text": "These examples show that AI agents are no longer restricted to generating short snippets; instead, they actively participate in large-scale system migration, Riemann hypothesis proof compression, and quantum algorithm tuning.",
+        "title": "AI Agents Deeply Involved in Code and Algorithm Refactoring"
+      },
+      "structure": {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "support": "selection_based",
+        "text": "In these workflows, teams typically deploy independent agents to generate candidate solutions while relying on theorem provers like Lean or production traffic as verifiers to check and correct errors.",
+        "title": "Combining Automated Agents with Formal Verification"
+      }
+    },
+    "title": "AI Agents Refactor Core Systems and Advanced Algorithms"
+  },
+  "generated_at": "2026-11-30T23:00:22.937741Z",
+  "id": "2026-11-23",
+  "modified_at": "2026-11-30T23:00:23.045299Z",
+  "period_end": "2026-11-29T16:00:00Z",
+  "period_start": "2026-11-22T16:00:00Z",
+  "process": {
+    "ai_assisted": true,
+    "human_reviewed": false,
+    "independently_verified": false
+  },
+  "published_at": "2026-11-30T23:00:23.045299Z",
+  "schema_version": 1,
+  "sources": [
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/24/4a196a5c-12d1-4d69-aa0f-87e3a4a2765c/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/24/4a196a5c-12d1-4d69-aa0f-87e3a4a2765c/",
+      "date_precision": "timestamp",
+      "domain": "neurotechnology",
+      "domain_labels": {
+        "en": "Neurotechnology & Human Interfaces",
+        "zh": "神经科技与人机接口"
+      },
+      "en": {
+        "title": "MIT study finds human brain uses a universal neural code for all languages"
+      },
+      "id": "4a196a5c-12d1-4d69-aa0f-87e3a4a2765c",
+      "published_at": "2026-11-23T21:15:00Z",
+      "source": "MIT Neuroscience",
+      "url": "https://news.mit.edu/2026/many-languages-one-common-neural-code-1123",
+      "zh": {
+        "title": "麻省理工研究发现人类大脑处理所有语言时使用一套相同的神经密码"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/26/619b8ae2-64b2-446b-9e0f-11c4f2f00fe7/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/26/619b8ae2-64b2-446b-9e0f-11c4f2f00fe7/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Anthropic researchers shrink Riemann hypothesis proof by 99.5 percent using AI"
+      },
+      "id": "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+      "published_at": "2026-11-26T00:40:37Z",
+      "source": "QbitAI 量子位",
+      "url": "https://www.qbitai.com/2026/11/512819.html",
+      "zh": {
+        "title": "Anthropic研究员用AI将黎曼猜想证明代码暴砍99.5%"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/24/6236a45e-8df4-46d2-a089-e4b2b69b0083/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/24/6236a45e-8df4-46d2-a089-e4b2b69b0083/",
+      "date_precision": "timestamp",
+      "domain": "space_economy",
+      "domain_labels": {
+        "en": "Space Economy",
+        "zh": "太空经济"
+      },
+      "en": {
+        "title": "Huawei Veterans Turn Chip Startup into Multi-Billion Unicorn"
+      },
+      "id": "6236a45e-8df4-46d2-a089-e4b2b69b0083",
+      "published_at": "2026-11-24T03:51:22Z",
+      "source": "TMTPost 钛媒体",
+      "url": "https://www.tmtpost.com/8215526.html",
+      "zh": {
+        "title": "华为老兵把濒死芯片公司带成百亿独角兽"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/26/70d56b98-edd8-4909-a9c6-fcfad49c04a4/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/26/70d56b98-edd8-4909-a9c6-fcfad49c04a4/",
+      "date_precision": "timestamp",
+      "domain": "robotics_autonomy",
+      "domain_labels": {
+        "en": "Robotics & Autonomous Systems",
+        "zh": "机器人与自主系统"
+      },
+      "en": {
+        "title": "XPeng Tech Day 2026: Robotaxi Unmanned Operations and Humanoid Robot IRON Debut"
+      },
+      "id": "70d56b98-edd8-4909-a9c6-fcfad49c04a4",
+      "published_at": "2026-11-26T02:25:24Z",
+      "source": "iFanr 爱范儿",
+      "url": "https://www.ifanr.com/1695212?utm_source=rss&utm_medium=rss&utm_campaign",
+      "zh": {
+        "title": "Robotaxi 即将开启无人运营、机器人脱稿演讲，小鹏科技日迎来了自己的「奇点时刻」"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/24/8221d01b-8314-494d-b23b-01569292d27e/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/24/8221d01b-8314-494d-b23b-01569292d27e/",
+      "date_precision": "timestamp",
+      "domain": "quantum_technology",
+      "domain_labels": {
+        "en": "Quantum Technology",
+        "zh": "量子技术"
+      },
+      "en": {
+        "title": "Finding faster quantum algorithms with agents and formal verification"
+      },
+      "id": "8221d01b-8314-494d-b23b-01569292d27e",
+      "published_at": "2026-11-23T16:59:40Z",
+      "source": "Google DeepMind",
+      "url": "https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/",
+      "zh": {
+        "title": "用 AI 智能体和数学验证帮量子计算提速"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/24/88a62cca-9a90-4b36-a966-23c7440cc62d/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/24/88a62cca-9a90-4b36-a966-23c7440cc62d/",
+      "date_precision": "timestamp",
+      "domain": "programmable_life",
+      "domain_labels": {
+        "en": "Biotech & Programmable Life",
+        "zh": "生物技术与可编程生命"
+      },
+      "en": {
+        "title": "GPT-6 models demonstrate intrinsic protein-design capabilities"
+      },
+      "id": "88a62cca-9a90-4b36-a966-23c7440cc62d",
+      "published_at": "2026-11-24T13:00:00Z",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities",
+      "zh": {
+        "title": "OpenAI新一代 GPT-6 模型展现原生蛋白质设计能力"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/29/b0c97e2a-1f38-478f-aa32-aeb4ad55316c/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/29/b0c97e2a-1f38-478f-aa32-aeb4ad55316c/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Experts warn AI labs may be hiding massive breakthroughs in cryptography"
+      },
+      "id": "b0c97e2a-1f38-478f-aa32-aeb4ad55316c",
+      "published_at": "2026-11-28T18:37:22Z",
+      "source": "The Guardian AI",
+      "url": "https://www.theguardian.com/technology/2026/nov/28/ai-artificial-intelligence-encryption-global-chaos",
+      "zh": {
+        "title": "专家警告：AI实验室可能掌握了颠覆密码学的重大突破"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/26/ba6ccb8a-5c94-4ee8-8aee-c25a0b59ec96/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/26/ba6ccb8a-5c94-4ee8-8aee-c25a0b59ec96/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "US clears SpaceX to launch up to one million orbital data center satellites"
+      },
+      "id": "ba6ccb8a-5c94-4ee8-8aee-c25a0b59ec96",
+      "published_at": "2026-11-25T20:43:37Z",
+      "source": "Le Monde AI",
+      "url": "https://www.lemonde.fr/en/science/article/2026/11/25/us-clears-spacex-to-launch-up-to-one-million-orbital-data-center-satellites_6788575_10.html",
+      "zh": {
+        "title": "美国批准SpaceX发射多达一百万颗轨道数据中心卫星"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/25/da78f00b-1663-4c07-8ece-2aa6fa4c4cf4/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/25/da78f00b-1663-4c07-8ece-2aa6fa4c4cf4/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Anthropic Migrates Messages API from Python to Rust Using Autonomous Agents"
+      },
+      "id": "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+      "published_at": "2026-11-25T00:00:00Z",
+      "source": "Anthropic Research",
+      "url": "https://www.anthropic.com/research/migrating-api-to-rust",
+      "zh": {
+        "title": "Anthropic 使用自主智能体将消息 API 从 Python 迁移至 Rust"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/26/e2844c03-ff87-46a8-a828-84fb7a10f7d0/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/26/e2844c03-ff87-46a8-a828-84fb7a10f7d0/",
+      "date_precision": "timestamp",
+      "domain": "energy_storage",
+      "domain_labels": {
+        "en": "Energy & Storage",
+        "zh": "新能源与能源储存"
+      },
+      "en": {
+        "title": "China's Energy Storage Shifts from Scale Expansion to Value Realization"
+      },
+      "id": "e2844c03-ff87-46a8-a828-84fb7a10f7d0",
+      "published_at": "2026-11-26T01:42:13Z",
+      "source": "China Energy Network Storage 中国能源网",
+      "url": "https://www.china5e.com/news/news-1212460-1.html",
+      "zh": {
+        "title": "新型储能告别“规模竞速”，转向价值兑现"
+      }
+    }
+  ],
+  "timezone": "Asia/Singapore",
+  "week_end": "2026-11-29",
+  "week_start": "2026-11-23",
+  "zh": {
+    "dek": "本期精选展示了AI代理在系统迁移、数学证明精简与量子算法优化中的新进展，同时提示了软件和理论设计仍需审慎验证。",
+    "early_signals": [
+      {
+        "event_id": "weekly-0f51f9146141b706",
+        "evidence_ids": [
+          "ba6ccb8a-5c94-4ee8-8aee-c25a0b59ec96"
+        ],
+        "title": "美国批准 SpaceX 发射多达一百万颗轨道数据中心卫星",
+        "uncertainty": "该计划的实际部署进度、技术可行性及商业模式尚在早期探索阶段。",
+        "what_changed": "美国联邦通信委员会已授权 SpaceX 发射多达一百万颗卫星用于在太空中构建数据中心，许可有效期至 2040 年。",
+        "why_it_matters": "这凸显了探索将 AI 计算设施部署至太空以利用持续太阳能的长期设想。"
+      },
+      {
+        "event_id": "weekly-b7dda2d49fd3d3b0",
+        "evidence_ids": [
+          "b0c97e2a-1f38-478f-aa32-aeb4ad55316c"
+        ],
+        "title": "专家警告 AI 实验室可能掌握密码学重大突破",
+        "uncertainty": "相关突破的具体能力和实际威胁尚无公开的确定性证据。",
+        "what_changed": "多位计算机科学家和数学家表示，头部 AI 模型在数学领域的进展表明，它们未来可能对用于保护秘密通信的传统密码学构成威胁。",
+        "why_it_matters": "这引发了外界对未来数字安全系统可能需要提前升级的讨论。"
+      }
+    ],
+    "follow_up": {
+      "available": false,
+      "items": [],
+      "note": "本期未作与上期的逐项对照。"
+    },
+    "lead": {
+      "evidence_ids": [
+        "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+        "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7"
+      ],
+      "text": "本期内容涵盖了AI代理在重构生产API、压缩形式化数学证明、优化量子算法、分析跨语言神经代码以及蛋白质设计和商业航天芯片融资等方面的最新进展。这些精选案例勾勒出技术团队在系统性能优化与前沿理论探索中引入自动化代理的现实轨迹。"
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-2b232aeda9cd4b4e",
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4"
+        ],
+        "title": "Anthropic 使用自主智能体将消息 API 从 Python 迁移至 Rust",
+        "uncertainty": "该迁移的具体实施细节、对各类罕见边缘情况的长期稳定性以及在其他复杂系统中的复现成本，仍有待进一步观察。",
+        "what_changed": "Anthropic 报告称其已成功将核心消息 API 从 Python 迁移至 Rust。通过将生产流量本身作为验证器并部署自主智能体来修复差异，新 API 在不中断服务的前提下，使每个请求的 CPU 消耗减少了约 70%，并将首字响应时间缩短了约 20%。",
+        "why_it_matters": "这表明在具备可靠验证机制的前提下，AI代理可以协助完成大型核心生产系统的底层语言重构，从而实现显著的性能提升。"
+      },
+      {
+        "event_id": "weekly-f472be50a4033749",
+        "evidence_ids": [
+          "70d56b98-edd8-4909-a9c6-fcfad49c04a4"
+        ],
+        "title": "小鹏科技日：人形机器人 IRON 亮相与 VLA 技术外溢",
+        "uncertainty": "相关量产时间表、海外法规审批的具体进展以及实际商业回报仍存在不确定性。",
+        "what_changed": "小鹏在科技日上宣布，人形机器人 IRON 实现了无人工遥控的独立脱稿演讲。同时，其第二代 VLA 技术正向 L4 级 Robotaxi 示范运营和订阅制智驾服务加速外溢。",
+        "why_it_matters": "这展示了自动驾驶技术底座向人形机器人和更高级别商业运营延伸的探索路径。"
+      },
+      {
+        "event_id": "weekly-13cf316e91ad1318",
+        "evidence_ids": [
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "title": "谷歌用 AI 智能体和数学验证优化量子算法",
+        "uncertainty": "这些优化的量子电路在早期纠错量子硬件上的实际运行效果仍需未来物理硬件的发展来验证。",
+        "what_changed": "谷歌研究人员报告称，他们利用 Gemini 4 智能体团队并结合 Lean 定理证明工具，成功优化了用于核聚变和药物研发等领域的量子算法，在多项基准测试中降低了计算成本，并在 GitHub 上开源了相关库与解决方案。",
+        "why_it_matters": "该方法将多代理协作与数学证明结合，为探索复杂科学领域的极高资源消耗算法提供了新途径。"
+      },
+      {
+        "event_id": "weekly-9bb84f2904955491",
+        "evidence_ids": [
+          "4a196a5c-12d1-4d69-aa0f-87e3a4a2765c"
+        ],
+        "title": "MIT 研究发现人类大脑处理所有语言时使用共同的神经密码",
+        "uncertainty": "该结论基于特定受试者样本与现有模型预测，其跨人群的普适性与临床转化边界尚待明确。",
+        "what_changed": "MIT 研究人员利用多语言 AI 模型分析了 21 种不同语言使用者的脑部扫描数据，在《自然-神经科学》上发表研究称，人类大脑在处理不同语法和结构的语言时遵循着一种共同的机制。",
+        "why_it_matters": "这加深了对人类大脑语言处理机制的理解，并有望扩展基于 AI 的脑部健康工具对更多语种的支持。"
+      },
+      {
+        "event_id": "weekly-a3af2a188036a34b",
+        "evidence_ids": [
+          "88a62cca-9a90-4b36-a966-23c7440cc62d"
+        ],
+        "title": "OpenAI 称 GPT-6 模型展现原生蛋白质设计能力",
+        "uncertainty": "专用模型仍被用于辅助筛选候选蛋白质，且完整蛋白质结构的预测仍存在局限性。",
+        "what_changed": "OpenAI 报告称其 GPT-6 系列模型能够仅凭推理和代码直接设计全新的蛋白质形状和化学序列，而无需依赖专门的生物学模型。在与合作伙伴 Onava 的实验室测试中，生成的蛋白质在多个靶点上表现出了结合能力。",
+        "why_it_matters": "这表明通用大模型可能具备跨学科推理并直接参与分子设计的潜力。"
+      },
+      {
+        "event_id": "weekly-2d5c0dc4f44d6988",
+        "evidence_ids": [
+          "6236a45e-8df4-46d2-a089-e4b2b69b0083"
+        ],
+        "title": "华为老兵创立的星思半导体获得港股上市备案",
+        "uncertainty": "该公司仍处于高研发投入且未盈利阶段，后续面临市场竞争与港股审核的不确定性。",
+        "what_changed": "上海星思半导体赴港上市获得中国证监会备案。该公司在 2026 年内完成三轮近 15 亿元融资，投后估值突破百亿元，此前曾经历估值回调与资金困境。",
+        "why_it_matters": "这反映了低轨卫星通信与商业航天产业链在政策与资本推动下的阶段性发展。"
+      },
+      {
+        "event_id": "weekly-4c461f17099d7842",
+        "evidence_ids": [
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7"
+        ],
+        "title": "Anthropic 研究员用 AI 将黎曼猜想证明代码精简 99.5%",
+        "uncertainty": "该精简版本目前仅通过了机器验证，尚未有数学家完整通读。",
+        "what_changed": "Anthropic 研究员 Luke Sernau 等人与 Claude 合作，将此前由数学家 Levent Alpöge 和 Claude 发布的 1740 万行黎曼猜想形式化证明大幅缩减至约 7.6 万行，编译时间从 21 小时缩短至 1 到 2 小时，并通过了多方独立交叉验证。",
+        "why_it_matters": "这展示了通过重构与跨模块化简大幅压缩形式化数学证明代码量的可行性。"
+      },
+      {
+        "event_id": "weekly-0067e1e23bc778cf",
+        "evidence_ids": [
+          "e2844c03-ff87-46a8-a828-84fb7a10f7d0"
+        ],
+        "title": "中国印发新型储能实施方案转向价值兑现",
+        "uncertainty": "各地具体落实细则与市场化交易机制的实际成效仍需时间检验。",
+        "what_changed": "国家发改委等部门印发了新型储能实施方案，提出到 2030 年实现相关发展目标，推动行业从规模化扩张转向市场化发展与独立调节资源。",
+        "why_it_matters": "这旨在通过优化布局和容量电价机制来解决储能行业的空间错配与收益难题。"
+      }
+    ],
+    "next_watch": [
+      {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4"
+        ],
+        "text": "Anthropic 的代理辅助 Rust 迁移方法是否会在其他企业级生产系统中被广泛采用？"
+      },
+      {
+        "evidence_ids": [
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7"
+        ],
+        "text": "数学家社区对精简后的 7.6 万行黎曼猜想证明的后续审读结果如何？"
+      },
+      {
+        "evidence_ids": [
+          "6236a45e-8df4-46d2-a089-e4b2b69b0083"
+        ],
+        "text": "星思半导体能否顺利完成港股上市并缓和尚未盈利的财务压力？"
+      }
+    ],
+    "synthesis": {
+      "consequence": {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "support": "selection_based",
+        "text": "如果这些报告中的性能增益和成本削减在实际生产中持续有效，软件工程团队和量子研究人员可以更高效地重构遗留系统并探索复杂算法。",
+        "title": "提升系统性能并压缩研发成本"
+      },
+      "evidence_ids": [
+        "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+        "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+        "8221d01b-8314-494d-b23b-01569292d27e"
+      ],
+      "intro": "本期精选显示，Anthropic和谷歌等发布的系统迁移、数学证明精简与量子算法优化案例表明，AI代理正被部署去重写底层代码库、精简形式化证明以及寻找更高效的电路指令。",
+      "limits": "这些观察基于单周内发布的研究报告与官方声明，其实际长期可靠性与跨环境适用性仍需持续观察。",
+      "signal": {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "support": "selection_based",
+        "text": "这些案例共同表明，AI代理不再局限于生成简短片段，而是深入参与了大规模系统迁移、黎曼猜想证明压缩以及量子算法优化的完整流程。",
+        "title": "AI代理深度介入代码与算法重构"
+      },
+      "structure": {
+        "evidence_ids": [
+          "da78f00b-1663-4c07-8ece-2aa6fa4c4cf4",
+          "619b8ae2-64b2-446b-9e0f-11c4f2f00fe7",
+          "8221d01b-8314-494d-b23b-01569292d27e"
+        ],
+        "support": "selection_based",
+        "text": "在这些实践中，团队通常部署独立的代理来生成候选方案，并依赖Lean等定理证明器或生产流量作为验证器来检查并修正错误。",
+        "title": "结合自动化代理与形式化验证"
+      }
+    },
+    "title": "AI代理重构系统与前沿算法"
+  }
+}
