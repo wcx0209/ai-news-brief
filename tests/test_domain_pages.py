@@ -161,6 +161,62 @@ class DomainPagesTests(unittest.TestCase):
         self.assertIn('rel="canonical" href="https://polyemergence.com/zh/fields/programmable_life/"', zh)
         self.assertIn('href="/zh/fields/programmable_life/" data-locale-button="zh"', result)
 
+    def test_ai_field_links_only_existing_editions_and_resources_in_its_language(self):
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            for locale, slug in (("en", "daily-ai-news"), ("zh", "ai-news-daily")):
+                directory_url = f"/{locale}/{slug}/"
+                folder = public / locale / slug
+                folder.mkdir(parents=True)
+                # The first candidate is future dated, the second file is missing.
+                days = ["2026-11-14", "2026-11-12", "2026-11-11"]
+                entries = [{"url": pages.SITE + directory_url + day + "/"} for day in days]
+                schema = {"@type": "CollectionPage", "mainEntity": {"itemListElement": entries}}
+                (folder / "index.html").write_text(f'<script type="application/ld+json">{json.dumps(schema)}</script>')
+                for day in (days[0], days[2]):
+                    (folder / day).mkdir()
+                    (folder / day / "index.html").write_text("Published")
+                paths = [f"/{locale}/archive/fields/ai/", f"/{locale}/topics/models/"]
+                for path in paths:
+                    target = public / path.lstrip("/")
+                    target.mkdir(parents=True)
+                    (target / "index.html").write_text("Published")
+                body = self.render([], public, locale, domain=self.domains[0])
+                nav = re.search(r'<nav class="tech-news-method"[^>]*>(.*?)</nav>', body, re.S)[1]
+                self.assertEqual(re.findall(r'href="([^"]+)"', nav), [
+                    directory_url + days[2] + "/", directory_url, paths[1], paths[0],
+                ])
+                self.assertIn("Nov 11, 2026" if locale == "en" else "2026年11月11日", nav)
+                self.assertNotIn(directory_url, self.render([], public, locale))
+                schema["mainEntity"]["itemListElement"] = []
+                (folder / "index.html").write_text(f'<script type="application/ld+json">{json.dumps(schema)}</script>')
+                self.assertNotIn(directory_url, self.render([], public, locale, domain=self.domains[0]))
+
+    def test_ai_headline_uses_existing_local_summary_and_original_action(self):
+        ai = self.item("abc", domain="ai")
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            for locale in ("en", "zh"):
+                path = f"/{locale}/archive/2026/11/12/abc/"
+                url = pages.SITE + path
+                corpus = {"abc": {"canonical_urls": {locale: url}}}
+                result = self.render([ai], public, locale, corpus, self.domains[0])
+                source_heading = f'<h3><a href="{ai["url"]}" target="_blank"'
+                self.assertIn(source_heading, result)
+                target = public / path.lstrip("/")
+                target.mkdir(parents=True)
+                (target / "index.html").write_text("Published summary")
+                result = self.render([ai], public, locale, corpus, self.domains[0])
+                self.assertIn(f'<h3><a href="{url}">', result)
+                self.assertIn(f'<a class="read-link" href="{ai["url"]}" target="_blank"', result)
+                self.assertNotIn(f'<a class="read-link" href="{url}">', result)
+                mislinked = self.item("mislinked", domain="ai")
+                wrong_target = self.render([mislinked], public, locale, {"mislinked": corpus["abc"]}, self.domains[0])
+                self.assertIn(f'<h3><a href="{mislinked["url"]}" target="_blank"', wrong_target)
+                other = self.render([self.item("abc")], public, locale, corpus)
+                self.assertIn(source_heading, other)
+                self.assertIn(f'<a class="read-link" href="{url}">', other)
+
     def test_empty_and_future_registered_fields_have_honest_useful_pages(self):
         domain = {"id": "new_field", "label": {"en": "New field", "zh": "新领域"}, "description": {"en": "A real scope", "zh": "具体报道范围"}, "seo": {"en": {"heading": "Custom field news", "intro": "Custom editorial scope"}}}
         with tempfile.TemporaryDirectory() as folder:

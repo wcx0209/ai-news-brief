@@ -51,6 +51,24 @@ function article(id = "one", overrides = {}) {
   return { id, source: "Example", url: "https://example.com/story", domain: "ai", category: "company", importance: 80, source_published_at: new Date().toISOString(), scores: { confidence: 80 }, en: { title: "A complete readable headline", summary: "Short", full_summary: "Longer summary" }, ...overrides };
 }
 
+test("AI headlines keep their published archive destinations after hydration in either language", () => {
+  const { ui } = fixture();
+  const canonical_urls = Object.fromEntries(["en", "zh"].map(locale =>
+    [locale, `https://polyemergence.com/${locale}/archive/2026/11/30/model-release/`]));
+  const item = article("model-release", { canonical_urls });
+  for (const locale of ["en", "zh"]) {
+    ui.state.locale = locale;
+    const markup = ui.renderCard(item);
+    assert.ok(markup.includes(`<h3><a href="${canonical_urls[locale]}">`));
+    assert.ok(markup.includes('class="read-link" href="https://example.com/story" target="_blank"'));
+    assert.ok(markup.includes(canonical_urls[locale] + "?utm_source=share"));
+  }
+  for (const bad of [undefined, canonical_urls.en, canonical_urls.zh.replace("model-release", "other"), "https://example.com/zh/archive/2026/11/30/model-release/"]) {
+    const markup = ui.renderCard({ ...item, canonical_urls: { zh: bad } });
+    assert.ok(markup.includes('<h3><a href="https://example.com/story" target="_blank"'));
+  }
+});
+
 function mediaImage({ src = "https://images.example.com/original.jpg?signature=keep", candidates = [], width = 1_200, height = 675, complete = false } = {}) {
   const classes = new Set(), articleClasses = new Set(), requests = [];
   const note = { hidden: true }, caption = { textContent: "Source image · Example" }, captionBox = { hidden: false };

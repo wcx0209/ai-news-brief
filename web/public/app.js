@@ -292,7 +292,23 @@ function publishedTimeMarkup(item) {
     : "";
 }
 
+function publishedArticleUrl(item) {
+  const candidate = item.canonical_urls?.[state.locale];
+  if (!candidate) return "";
+  try {
+    const url = new URL(candidate);
+    const slug = String(item.id || "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+    const path = url.pathname.match(/^\/(en|zh)\/archive\/\d{4}\/\d{2}\/\d{2}\/([A-Za-z0-9_-]+)\/$/);
+    return url.origin === "https://polyemergence.com" && !url.username && !url.password
+      && path && path[1] === state.locale && path[2] === slug && !url.search && !url.hash ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function archiveShareUrl(item) {
+  const canonical = publishedArticleUrl(item);
+  if (canonical) return canonical + "?utm_source=share&utm_medium=organic&utm_campaign=article";
   const date = new Date(item.published_at || sourcePublishedAt(item));
   if (Number.isNaN(date.getTime())) return safeUrl(item.url);
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en", {
@@ -941,7 +957,9 @@ function updateEditionNote() {
 }
 
 function storyHeadingMarkup(item, text) {
-  return `<div class="story-heading"><h3><a href="${escapeHtml(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(text.title)}</a></h3><div class="story-meta"><span class="story-source">${escapeHtml(item.source)} · ${escapeHtml(COPY[state.locale].filters[categoryFor(item)] || "")}</span>${publishedTimeMarkup(item)}</div>${evidenceMarkup(item)}${relatedMarkup(item)}</div>`;
+  const detail = item.domain === "ai" && publishedArticleUrl(item);
+  const target = detail ? "" : ' target="_blank" rel="noopener noreferrer"';
+  return `<div class="story-heading"><h3><a href="${escapeHtml(detail || safeUrl(item.url))}"${target}>${escapeHtml(text.title)}</a></h3><div class="story-meta"><span class="story-source">${escapeHtml(item.source)} · ${escapeHtml(COPY[state.locale].filters[categoryFor(item)] || "")}</span>${publishedTimeMarkup(item)}</div>${evidenceMarkup(item)}${relatedMarkup(item)}</div>`;
 }
 
 function storyBodyMarkup(item, text) {

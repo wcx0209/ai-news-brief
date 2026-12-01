@@ -10,7 +10,7 @@ import html
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from xml.etree import ElementTree as ET
@@ -54,7 +54,7 @@ RELATED_FIELDS = {
     "advanced_manufacturing": [("robotics_autonomy", "Automation and production-line integration", "自动化与产线集成"), ("advanced_materials", "Material processing and production yield", "材料加工与生产良率"), ("energy_storage", "Industrial energy use and infrastructure", "工业能源使用与基础设施")],
 }
 SEO_TITLES = {
-    "ai": ("AI News", "AI 新闻与人工智能动态"),
+    "ai": ("AI News — Model Releases, Research & Industry", "AI 新闻｜大模型发布、产业动态与研究"),
     "programmable_life": ("Biotech News", "生物技术新闻"),
     "energy_storage": ("Energy Storage News", "储能与新能源新闻"),
     "robotics_autonomy": ("Robotics News", "机器人新闻"),
@@ -71,8 +71,8 @@ SEO_TITLES = {
 # a complete page; optional domain["seo"][locale] values can override this copy.
 SEO = {
     "ai": {
-        "en": ("AI News", "AI news on foundation models, AI agents, companies, research and regulation. Read sourced summaries and the developments that matter for business and society.", "Follow changes in model capabilities, the companies building AI, and the infrastructure behind them. Coverage connects new research and product releases with adoption, governance and economic consequences.", "Foundation models · AI agents · AI infrastructure · Research · Regulation"),
-        "zh": ("AI 新闻与人工智能动态", "精选 AI 新闻与人工智能动态，追踪大模型、智能体、公司、研究与监管，提供原始来源、发布时间与影响摘要。", "关注模型能力如何变化、哪些公司正在推动应用，以及支撑 AI 的算力与基础设施。将研究与产品发布同实际采用、治理和产业影响联系起来。", "大模型 · AI 智能体 · 算力基础设施 · 研究 · 监管"),
+        "en": ("AI News", "Catch up on AI news from the past 48 hours. Read model releases, company announcements, research and policy updates with summaries and links to original sources.", "Follow changes in model capabilities, the companies building AI, and the infrastructure behind them. Coverage connects new research and product releases with adoption, governance and economic consequences.", "Foundation models · AI agents · AI infrastructure · Research · Regulation"),
+        "zh": ("AI 新闻与人工智能动态", "过去 48 小时有哪些人工智能新闻值得关注？阅读大模型发布、智能体、AI 公司与监管进展的中文摘要，查看原文发布时间，并可按日期回顾往期日报。", "关注模型能力如何变化、哪些公司正在推动应用，以及支撑 AI 的算力与基础设施。将研究与产品发布同实际采用、治理和产业影响联系起来。", "大模型 · AI 智能体 · 算力基础设施 · 研究 · 监管"),
     },
     "programmable_life": {
         "en": ("Biotech News & Programmable Life", "Biotech news covering synthetic biology, gene editing, protein design, cell engineering and biomanufacturing, with original sources and concise context.", "Track technologies that read, design and engineer living systems. Coverage follows the path from a reproducible biological result to tools, clinical development and scalable manufacturing, with attention to evidence and deployment constraints.", "Synthetic biology · Gene editing · Protein design · Cell engineering · Biomanufacturing"),
@@ -151,6 +151,38 @@ def field_path(locale, domain_id):
 
 def hub_path(locale):
     return f"/{locale}/tech-news/"
+
+
+def ai_reading_links(public, locale, now):
+    """Read the published directory so the field links to an actual, nonempty edition."""
+    en = locale == "en"
+    directory = f"/{locale}/{'daily-ai-news' if en else 'ai-news-daily'}/"
+    index = public / directory.lstrip("/") / "index.html"
+    links = []
+    if index.is_file():
+        markup = index.read_text(encoding="utf-8")
+        schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', markup, re.S)
+        entries = json.loads(schema[1]).get("mainEntity", {}).get("itemListElement", []) if schema else []
+        for entry in entries:
+            match = re.fullmatch(re.escape(SITE + directory) + r"(\d{4}-\d{2}-\d{2})/", entry.get("url", ""))
+            if not match:
+                continue
+            day = date.fromisoformat(match[1])
+            if day <= now.astimezone(SGT).date() and (index.parent / match[1] / "index.html").is_file():
+                label = f"AI briefing · {day:%b} {day.day}, {day.year}" if en else f"AI 日报 · {day.year}年{day.month}月{day.day}日"
+                links.append((directory + match[1] + "/", label))
+                links.append((directory, "Browse daily editions" if en else "按日期看日报"))
+                break
+    for path, label in (
+        (f"/{locale}/topics/models/", "AI model news" if en else "大模型新闻"),
+        (f"/{locale}/archive/fields/ai/", "All AI stories" if en else "全部 AI 新闻归档"),
+    ):
+        if (public / path.lstrip("/") / "index.html").is_file():
+            links.append((path, label))
+    if not links:
+        return ""
+    anchors = "".join(f'<a href="{href}">{label}</a>' for href, label in links)
+    return f'<nav class="tech-news-method" aria-label="{"AI news navigation" if en else "AI 新闻导航"}">{anchors}</nav>'
 
 
 def localized(value, locale, fallback=""):
@@ -280,7 +312,8 @@ def archive_url(item, locale, corpus, public):
     if not safe_url(candidate):
         return None
     parsed = urlparse(candidate)
-    if parsed.netloc != "polyemergence.com" or not re.fullmatch(rf"/{locale}/archive/\d{{4}}/\d{{2}}/\d{{2}}/[A-Za-z0-9_-]+/", parsed.path):
+    match = re.fullmatch(rf"/{locale}/archive/\d{{4}}/\d{{2}}/\d{{2}}/([A-Za-z0-9_-]+)/", parsed.path)
+    if parsed.netloc != "polyemergence.com" or not match or match[1] != str(item.get("id")):
         return None
     if (public / parsed.path.lstrip("/") / "index.html").is_file():
         return SITE + parsed.path
@@ -379,8 +412,12 @@ def story_markup(item, locale, corpus, public, lead=False, domains=None, tier="f
     published_label = "Source published" if locale == "en" else "原文发布"
     original_label = "Read original" if locale == "en" else "阅读原文"
     summary_label = "Read summary" if locale == "en" else "阅读摘要"
+    field = item_domain(item, domains) if domains else item.get("domain")
+    local_headline = summary_url if field == "ai" else None
+    headline_link = (f'<a href="{esc(local_headline)}">' if local_headline
+                     else f'<a href="{esc(original)}" target="_blank" rel="noopener noreferrer">')
     actions = f'<a class="read-link" href="{esc(original)}" target="_blank" rel="noopener noreferrer">{original_label} ↗</a>'
-    if summary_url:
+    if summary_url and not local_headline:
         actions += f'<a class="read-link" href="{esc(summary_url)}">{summary_label} →</a>'
     evidence_parts = evidence_labels(item, locale)
     heading_evidence = [part for key, part in zip(("type", "stage"), evidence_parts)
@@ -401,7 +438,7 @@ def story_markup(item, locale, corpus, public, lead=False, domains=None, tier="f
     score_values = "".join(f'<span><small>{labels[0 if locale == "en" else 1]}</small><strong>{esc(str((item.get("scores") or {}).get(key) or 0))}</strong></span>' for key, labels in score_labels.items())
     screening = (f'<details class="screening-details"><summary>{"View selection rationale" if locale == "en" else "查看筛选依据"}</summary><p class="screening-importance">{"Importance" if locale == "en" else "重要性"} {esc(item.get("importance"))}/100</p><div class="score-breakdown">{score_values}</div>'
                  f'{evidence_details}{context_markup}{tags_markup}<p class="screening-note">{"Editorial assessments, not independent verification." if locale == "en" else "评分属于编辑评估，不代表独立核验。"} <a href="/{locale}/standards/">{"Editorial standards" if locale == "en" else "编辑标准"} →</a></p></details>')
-    heading = (f'<div class="story-heading"><h3><a href="{esc(original)}" target="_blank" rel="noopener noreferrer">{esc(title)}</a></h3>'
+    heading = (f'<div class="story-heading"><h3>{headline_link}{esc(title)}</a></h3>'
                f'<div class="story-meta"><span class="story-source">{esc(item.get("source"))}</span>'
                f'<div class="story-published"><time datetime="{published.isoformat().replace("+00:00", "Z")}">{published_label} {date_label}</time></div></div>'
                f'{evidence_markup}{related_markup}</div>')
@@ -613,6 +650,9 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     page = re.sub(r'(<p\b[^>]*\bdata-copy="eyebrow"[^>]*>).*?</p>', lambda m: m[1] + ("FIELD BRIEFING · PAST 48 HOURS" if locale == "en" else "领域简报 · 最近 48 小时") + "</p>", page, count=1, flags=re.S)
     page = set_hidden(page, "section", "fields", True)
     page = set_hidden(page, "section", "brief", False)
+    if domain["id"] == "ai":
+        links = ai_reading_links(public, locale, now)
+        page = re.sub(r'(<section\b[^>]*\bid="brief"[^>]*>)', lambda match: match[0] + links, page, count=1)
     page = replace_content(page, "span", "selected-field-label", esc(localized(domain.get("label"), locale)))
     page = replace_content(page, "h2", "brief-title", "Today’s selection" if locale == "en" else "今日精选")
     if not re.search(r'\bid="field-reading-guidance"', page):

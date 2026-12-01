@@ -39,7 +39,7 @@ STORY_ANGLE_ORDER = [item["id"] for item in categories() if item.get("is_angle")
 DOMAIN_REGISTRY = {item["id"]: item for item in domains()}
 TOPIC_TITLES = {
     "en": {
-        "models": "Model News: Releases, Benchmarks & Updates",
+        "models": "AI Model News, Releases and Benchmarks",
         "company": "Technology Company News: Products, Strategy & Partnerships",
         "startups": "Technology Startup News: Funding, Products & Venture Capital",
         "research": "Technology Research News: Papers, Experiments & Results",
@@ -52,7 +52,7 @@ TOPIC_TITLES = {
         "society": "Technology and Society: Work, Culture & Public Impact",
     },
     "zh": {
-        "models": "模型资讯：发布、评测与更新",
+        "models": "AI 模型新闻、发布与评测",
         "company": "科技公司资讯：产品、战略与合作",
         "startups": "科技创业资讯：融资、产品与风险投资",
         "research": "科技研究资讯：论文、实验与成果",
@@ -285,17 +285,22 @@ def editorial_media(record, locale, hidden=False, thumbnail=False):
     return artwork + f'<figcaption class="editorial-caption" data-editorial-caption{visibility}>{esc(caption)}</figcaption>'
 
 
-def archive_figure(record, locale):
-    """Caption only source provenance, not guessed photographers or rights."""
-    media = image_fields(record)
+def archive_source_image(media):
     image = safe_url(media["image_url"])
     parts = urlparse(image)
     if parts.hostname == "polyemergence.com" and parts.path.startswith("/assets/"):
-        image = "#"  # Our own branding must never claim original provenance.
+        return "#"  # Our own branding must never claim original provenance.
+    return image
+
+
+def archive_figure(record, locale):
+    """Caption only source provenance, not guessed photographers or rights."""
+    media = image_fields(record)
+    image = archive_source_image(media)
     if image == "#":
         return '<figure class="archive-figure is-editorial-visual">' + editorial_media(record, locale) + '</figure>'
     source_host = (urlparse(record.get("url") or "").hostname or "").lower()
-    image_host = (parts.hostname or "").lower()
+    image_host = (urlparse(image).hostname or "").lower()
     video = (source_host in {"youtube.com", "www.youtube.com", "youtu.be"}
              or image_host == "ytimg.com" or image_host.endswith(".ytimg.com"))
     label = ("Video thumbnail" if locale == "en" else "视频缩略图") if video else ("Source image" if locale == "en" else "原文配图")
@@ -438,9 +443,18 @@ def record_domain(record):
     return infer_domain(record.get("category"), None, text)
 
 
-def daily_brief_path(locale, day):
+def daily_brief_path(locale, day=None):
     slug = "daily-ai-news" if locale == "en" else "ai-news-daily"
-    return f"/{locale}/{slug}/{day.isoformat()}/"
+    return f"/{locale}/{slug}/" + (f"{day.isoformat()}/" if day else "")
+
+
+def edition_stories(items):
+    return sorted((item for item in items if record_domain(item) == "ai" and not is_trending(item)),
+                  key=lambda item: (item["importance"], item["published"]), reverse=True)
+
+
+def ai_editions(grouped):
+    return {day: stories for day, items in grouped.items() if (stories := edition_stories(items))}
 
 
 def content_type(record, locale):
@@ -767,13 +781,17 @@ def json_ld(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
-def page_shell(locale, title, description, canonical, alternate, body, structured=None, og_type="website"):
+def page_shell(locale, title, description, canonical, alternate, body, structured=None, og_type="website", *, indexable=True):
     c = COPY[locale]
     weekly_label = "Weekly" if locale == "en" else "周报"
     feedback_label = "Feedback" if locale == "en" else "反馈"
     logo = f"logo-{locale}-reverse.svg"
     other = "zh" if locale == "en" else "en"
     structured_html = f'<script type="application/ld+json">{json_ld(structured)}</script>' if structured else ""
+    social_image = SITE + "/assets/social-preview.png"
+    if (og_type == "article" and structured and structured.get("image")
+            and structured.get("about", {}).get("url") == SITE + field_path(locale, "ai")):
+        social_image = structured["image"][0]
     topic_links = "".join(
         f'<a href="{topic_path(locale, category)}">{esc(CATEGORY_LABELS[locale][category])}</a>'
         for category in STORY_ANGLE_ORDER
@@ -791,12 +809,12 @@ def page_shell(locale, title, description, canonical, alternate, body, structure
 <html lang="{c['lang']}" data-locale="{locale}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script defer src="/analytics.js?v=3"></script><script defer src="/share.js?v=20261109-1"></script><title>{esc(title)}</title>
-<meta name="description" content="{esc(description)}"><meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="description" content="{esc(description)}"><meta name="robots" content="{'index,follow,max-snippet:-1,max-image-preview:large' if indexable else 'noindex,follow'}">
 <link rel="canonical" href="{esc(canonical)}"><link rel="alternate" hreflang="{c['lang']}" href="{esc(canonical)}">
 <link rel="alternate" hreflang="{COPY[other]['lang']}" href="{esc(alternate)}"><link rel="alternate" hreflang="x-default" href="{esc(canonical if locale == 'en' else alternate)}">
 <link rel="alternate" type="application/rss+xml" title="{esc(c['brand'])} RSS" href="/feed-{locale}.xml">
-<meta property="og:type" content="{esc(og_type)}"><meta property="og:site_name" content="{esc(c['brand'])}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}"><meta property="og:image" content="{SITE}/assets/social-preview.png">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(description)}"><meta name="twitter:image" content="{SITE}/assets/social-preview.png">
+<meta property="og:type" content="{esc(og_type)}"><meta property="og:site_name" content="{esc(c['brand'])}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}"><meta property="og:image" content="{esc(social_image)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(description)}"><meta name="twitter:image" content="{esc(social_image)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261114-2"><link rel="stylesheet" href="/archive.css?v=11">{media_script}{structured_html}</head>
 <body{body_class}><header class="site-header"><a class="brand" href="/{locale}/" aria-label="{esc(c['brand'])}"><img src="/assets/{logo}" alt="{esc(c['brand'])}" width="420" height="70"></a>
 <nav class="desktop-nav" aria-label="{'Primary' if locale == 'en' else '主导航'}"><a href="/{locale}/#fields"{fields_current}>{esc(c['fields'])}</a><a href="/{locale}/weekly/">{weekly_label}</a><a href="/{locale}/archive/"{archive_current}>{esc(c['archive'])}</a><a href="/{locale}/#about">{esc(c['method'])}</a><a href="/{locale}/#feedback">{feedback_label}</a></nav>
@@ -917,7 +935,8 @@ def render_daily(output, locale, day, items, ordered_days):
     if older:
         nav.append(f'<a href="{archive_path(locale, older)}">← {esc(c["older"])}</a>')
     nav.append(f'<a href="/{locale}/archive/{day:%Y/%m}/">{esc(c["month"])}</a>')
-    nav.append(f'<a href="{daily_brief_path(locale, day)}">{esc(SEO_COPY[locale]["daily"])}</a>')
+    if edition_stories(items):
+        nav.append(f'<a href="{daily_brief_path(locale, day)}">{esc(SEO_COPY[locale]["daily"])}</a>')
     if newer:
         nav.append(f'<a href="{archive_path(locale, newer)}">{esc(c["newer"])} →</a>')
     body = f'''<section class="archive-hero"><p class="section-index">{esc(c['archive']).upper()}</p><h1>{day:%Y · %m · %d}</h1><p>{len(items)} {esc(c['stories'])}</p></section><nav class="archive-period-nav">{"".join(nav)}</nav><section class="archive-list">{"".join(story_html(item, locale) for item in items)}</section>'''
@@ -927,53 +946,96 @@ def render_daily(output, locale, day, items, ordered_days):
     path.write_text(page_shell(locale, f"{day.isoformat()} | {c['title']}", c["intro"], canonical, alternate, body, structured), encoding="utf-8")
 
 
-def render_daily_brief(output, locale, day, items):
+def render_daily_brief(output, locale, day, items, older=None, newer=None):
     c = COPY[locale]
-    items = [item for item in items if record_domain(item) == "ai" and not is_trending(item)]
-    top = sorted(items, key=lambda item: (item["importance"], item["published"]), reverse=True)[:5]
-    category_counts = Counter(item["category"] for item in items)
-    leading_categories = [CATEGORY_LABELS[locale][key] for key, _ in category_counts.most_common(3)]
-    lead_title = clean_text(top[0][locale]["title"]) if top else ""
+    items = edition_stories(items)
+    lead_title = clean_text(items[0][locale]["title"]) if items else ""
     if locale == "en":
         title = f"Daily AI News — {day:%B %-d, %Y} | Polyemergence"
-        description = f"AI news for {day:%B %-d, %Y}, ranked by the Polyemergence importance method and linked to original sources."
-        lede = (
-            f"This edition contains {len(items)} AI stories. Its highest-ranked story is “{lead_title}”. The most represented story angles are {', '.join(leading_categories)}."
-            if items else "No AI stories are included in this date’s archive. Explore the AI field page for available coverage."
-        )
+        description = (f"The lead story for {day:%B %-d} is “{lead_title}”."
+                       if items else "No AI stories are included in this edition.")
         heading = f"DAILY AI NEWS · {day:%B %-d, %Y}"
+        directory_label, more_label = "All daily AI editions", "More AI news from this edition"
     else:
         title = f"每日 AI 新闻 — {day:%Y年%m月%d日} | 多重涌现"
-        description = f"{day:%Y年%m月%d日} AI 新闻，按多重涌现重要性方法排序，并保留原始来源链接。"
-        lede = (
-            f"本期收录 {len(items)} 条人工智能新闻，排名最高的是“{lead_title}”。报道数量最多的分类为{'、'.join(leading_categories)}。"
-            if items else "这一天的归档没有收录人工智能新闻。可前往人工智能领域页查看已有报道。"
-        )
+        description = (f"{day.month} 月 {day.day} 日 AI 新闻头条为《{lead_title}》。"
+                       if items else "这一天的归档没有收录人工智能新闻。")
         heading = f"每日 AI 新闻 · {day:%Y年%m月%d日}"
-    if not items:
-        description = lede
+        directory_label, more_label = "往期 AI 日报", "本期其他 AI 新闻"
+    if lead_title:
+        # Keep the original headline, including any qualifications, in the title link.
+        title = (f"Daily AI News, {day:%b %-d, %Y} — {lead_title}" if locale == "en"
+                 else f"每日 AI 新闻 · {day:%Y-%m-%d}｜{lead_title}")
     canonical = SITE + daily_brief_path(locale, day)
     other = "zh" if locale == "en" else "en"
     alternate = SITE + daily_brief_path(other, day)
     # The same title-first, evidence-aware layout is used in historical editions.
     # Scores remain available inside disclosure rather than competing with titles.
-    cards = [story_html(record, locale) for record in top]
-    body = f'''<section class="archive-hero"><p class="section-index">{esc(SEO_COPY[locale]['daily']).upper()}</p><h1>{esc(heading)}</h1><p class="daily-brief-lede">{esc(lede)}</p></section>
-<nav class="archive-period-nav"><a href="{field_path(locale, 'ai')}">{esc(DOMAIN_REGISTRY['ai']['label'][locale])}</a><a href="{archive_path(locale, day)}">{esc(SEO_COPY[locale]['full_archive'])} →</a></nav>
-<section class="daily-brief-list">{"".join(cards)}</section>'''
+    nav = []
+    if older:
+        nav.append(f'<a rel="prev" href="{daily_brief_path(locale, older)}">← {esc(c["older"])} · {older.isoformat()}</a>')
+    nav.append(f'<a href="{daily_brief_path(locale)}">{directory_label}</a>')
+    nav.append(f'<a href="{field_path(locale, "ai")}">{"Latest AI news" if locale == "en" else "最新 AI 新闻"}</a>')
+    nav.append(f'<a href="{archive_path(locale, day)}">{esc(SEO_COPY[locale]["full_archive"])}</a>')
+    if newer:
+        nav.append(f'<a rel="next" href="{daily_brief_path(locale, newer)}">{esc(c["newer"])} · {newer.isoformat()} →</a>')
+    cards = "".join(story_html(record, locale) for record in items[:5])
+    more = ""
+    if items[5:]:
+        links = "".join(f'<li><a href="{article_path(locale, day, item)}">{esc(clean_text(item[locale]["title"]))}</a> · {esc(item["source"])}</li>' for item in items[5:])
+        more = f'<section class="archive-prose"><h2>{more_label}</h2><ul>{links}</ul></section>'
+    body = f'''<section class="archive-hero"><h1>{esc(heading)}</h1><p class="daily-brief-lede">{esc(description)}</p></section>
+<nav class="archive-period-nav">{"".join(nav)}</nav><section class="daily-brief-list">{cards}</section>{more}'''
     structured = {
         "@context": "https://schema.org", "@type": "CollectionPage", "name": title,
-        "url": canonical, "datePublished": max(item["site_published"] for item in items).astimezone(LOCAL_TZ).isoformat() if items else day.isoformat(),
-        "inLanguage": c["lang"], "isPartOf": {"@type": "WebSite", "@id": SITE + "/#website"},
-        "mainEntity": {"@type": "ItemList", "numberOfItems": len(top), "itemListElement": [
+        "url": canonical, "description": description, "inLanguage": c["lang"],
+        "isPartOf": {"@type": "CollectionPage", "url": SITE + daily_brief_path(locale)},
+        "mainEntity": {"@type": "ItemList", "numberOfItems": len(items), "itemListElement": [
             {"@type": "ListItem", "position": position, "url": SITE + article_path(locale, day, record), "name": clean_text(record[locale]["title"])}
-            for position, record in enumerate(top, 1)
+            for position, record in enumerate(items, 1)
         ]},
     }
-    slug = "daily-ai-news" if locale == "en" else "ai-news-daily"
-    path = output / locale / slug / day.isoformat() / "index.html"
+    if items:
+        times = [item["site_published"].astimezone(LOCAL_TZ) for item in items]
+        structured.update(datePublished=min(times).isoformat(), dateModified=max(times).isoformat())
+    path = output / daily_brief_path(locale, day).strip("/") / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(page_shell(locale, title, description, canonical, alternate, body, structured), encoding="utf-8")
+    path.write_text(page_shell(locale, title, description, canonical, alternate, body, structured, indexable=bool(items)), encoding="utf-8")
+
+
+def render_edition_directory(output, locale, editions):
+    other = "zh" if locale == "en" else "en"
+    heading = "Daily AI News Archive" if locale == "en" else "AI 新闻日报归档"
+    intro = ("Browse past daily AI briefings by date. Each edition includes the day's lead story, other headlines and original sources."
+             if locale == "en" else "按日期回看 AI 新闻日报。每期收录当天的头条、其他人工智能新闻及原始来源。")
+    months = defaultdict(list)
+    entries = []
+    for pos, day in enumerate(sorted(editions, reverse=True), 1):
+        items = editions[day]
+        edition_path = daily_brief_path(locale, day)
+        label = day.strftime("%B %-d, %Y" if locale == "en" else "%Y 年 %-m 月 %-d 日")
+        headlines = "".join(f'<li><a href="{article_path(locale, day, item)}">{esc(clean_text(item[locale]["title"]))}</a></li>' for item in items[:3])
+        count = (f'{len(items)} {"story" if len(items) == 1 else "stories"}' if locale == "en" else f"{len(items)} 条新闻")
+        months[day.replace(day=1)].append(
+            f'<article class="archive-day-card"><div><time datetime="{day.isoformat()}">{day:%d}</time><span>{count}</span></div>'
+            f'<ol>{headlines}</ol><a class="archive-day-link" href="{edition_path}">{label} →</a></article>')
+        entries.append({"@type": "ListItem", "position": pos, "name": label, "url": SITE + edition_path})
+    sections = []
+    for pos, (month, cards) in enumerate(months.items()):
+        label = month.strftime("%B %Y" if locale == "en" else "%Y 年 %-m 月")
+        sections.append(f'<details class="archive-date-browser"{" open" if pos == 0 else ""}><summary>{label}</summary><div class="archive-day-grid">{"".join(cards)}</div></details>')
+    canonical = SITE + daily_brief_path(locale)
+    body = (f'<section class="archive-hero"><h1>{heading}</h1><p>{intro}</p></section>'
+            f'<nav class="archive-period-nav"><a href="{field_path(locale, "ai")}">{"Latest AI news" if locale == "en" else "最新 AI 新闻"}</a>'
+            f'<a href="{archive_field_path(locale, "ai")}">{"Explore AI stories by topic" if locale == "en" else "按主题查找 AI 报道"}</a></nav>'
+            + "".join(sections))
+    structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": heading, "description": intro,
+                  "url": canonical, "inLanguage": COPY[locale]["lang"],
+                  "mainEntity": {"@type": "ItemList", "numberOfItems": len(entries), "itemListElement": entries}}
+    path = output / daily_brief_path(locale).strip("/") / "index.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(page_shell(locale, f'{heading} | {COPY[locale]["brand"]}', intro, canonical, SITE + daily_brief_path(other),
+                               body, structured, indexable=bool(entries)), encoding="utf-8")
 
 
 def archive_thumbnail(record, css_class, locale="en"):
@@ -1012,6 +1074,26 @@ def continue_reading_html(record, records, locale):
     return f'<section class="archive-continue" aria-labelledby="continue-reading"><div class="archive-continue-heading"><p class="section-index">POLYEMERGENCE / EXPLORE</p><h2 id="continue-reading">{title}</h2><p>{intro}</p></div>{grid}<a class="archive-summary-link" href="{archive_field_path(locale, domain)}">{esc(browse)} →</a></section>'
 
 
+def ai_search_description(summary, title):
+    """Prefer complete source sentences; a long first claim can use the headline."""
+    if not summary:
+        return title
+    if len(summary) <= 240:
+        return summary
+    last_end = 0
+    for stop in re.finditer(r"""[。！？][”’」』]*|[.!?]["”’)]*(?=\s|$)""", summary):
+        end = stop.end()
+        if end > 320:
+            break
+        if stop.group().startswith(".") and re.search(
+                r"(?:\b(?:[a-z]\.){2,}|\b(?:Dr|Mr|Mrs|Ms|Prof|Inc|Ltd|vs|e\.g|i\.e)\.)$", summary[:end], re.I):
+            continue
+        if end > 240:
+            return summary[:last_end or end]
+        last_end = end
+    return summary[:last_end] if last_end else title
+
+
 def render_article(output, locale, record, records=None):
     record = language_safe_record(record)
     c = COPY[locale]
@@ -1019,28 +1101,32 @@ def render_article(output, locale, record, records=None):
     day = record["published"].astimezone(LOCAL_TZ).date()
     text = record[locale]
     title = clean_text(text["title"])
-    description = re.sub(r"\s+", " ", clean_text(text["summary"] or text["full"])).strip()[:240]
+    domain = record_domain(record)
+    summary = re.sub(r"\s+", " ", clean_text(text["summary"] or text["full"])).strip()
+    description = ai_search_description(summary, title) if domain == "ai" else summary[:240]
     search_context = article_search_context(record, locale)
     if search_context:
         title = search_context["seo_title"]
         description = search_context["description"]
     canonical = SITE + article_path(locale, day, record)
     alternate = SITE + article_path(other, day, record)
-    domain = record_domain(record)
     field_label = DOMAIN_REGISTRY[domain]["label"][locale]
-    daily_link = f'<a href="{daily_brief_path(locale, day)}">{esc(SEO_COPY[locale]["daily"])}</a>' if domain == "ai" else ""
+    daily_link = f'<a href="{daily_brief_path(locale, day)}">{esc(SEO_COPY[locale]["daily"])}</a>' if domain == "ai" and not is_trending(record) else ""
     archive_label = "Historical brief" if locale == "en" else "历史简报"
     legacy_note = ('This page is retained as a historical record and is not part of the current curated selection.' if locale == 'en' else '此页作为历史记录保留，不属于当前精选内容。') if record.get("legacy_only") else ""
     note = f'<p class="archive-history-note">{archive_label} · {day.isoformat()}{" · " + esc(legacy_note) if legacy_note else ""}</p>'
     back = archive_field_path(locale, domain) if record.get("legacy_only") else archive_path(locale, day)
     body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a><a href="{archive_field_path(locale, domain)}">{esc(field_label)}</a>{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True)}</section>{continue_reading_html(record, records or [], locale)}'''
-    schema_image = record.get("image_url")
-    if not schema_image or schema_image == "#":
-        schema_image = SITE + "/assets/social-preview.png"
+    if domain == "ai":
+        schema_image = archive_source_image(image_fields(record))
+    else:
+        schema_image = record.get("image_url")
+        if not schema_image or schema_image == "#":
+            schema_image = SITE + "/assets/social-preview.png"
     structured = {
         "@context": "https://schema.org", "@type": "NewsArticle", "headline": title,
         "description": description,
-        "image": [schema_image],
+        **({"image": [schema_image]} if schema_image != "#" else {}),
         "datePublished": record["site_published"].astimezone(LOCAL_TZ).isoformat(),
         "dateModified": record["site_published"].astimezone(LOCAL_TZ).isoformat(), "inLanguage": c["lang"],
         "articleSection": CATEGORY_LABELS[locale][record["category"]],
@@ -1066,13 +1152,22 @@ def render_topic(output, locale, category, records):
         if locale == "en"
         else f"{title}。多重涌现按重要性筛选并持续更新全球人工智能与新兴科技动态。"
     )
+    field_link = ""
+    if category == "models":
+        records = [record for record in records if record["category"] == "models" and record_domain(record) == "ai"]
+        description = (
+            "Follow new AI model releases, benchmark results and availability. Each brief links to the original source."
+            if locale == "en" else "追踪 AI 模型发布、评测结果和开放使用情况。每篇简报都提供原始来源，方便核对细节。"
+        )
+        label = "Latest AI news" if locale == "en" else "最新 AI 新闻"
+        field_link = f'<a href="{field_path(locale, "ai")}">{label}</a>'
     canonical = SITE + topic_path(locale, category)
     alternate = SITE + topic_path(other, category)
     ordered = sorted(records, key=lambda item: (item["published"], item["importance"]), reverse=True)
     content = "".join(story_html(record, locale) for record in ordered)
     if not content:
         content = f'<p class="archive-empty">{"New coverage will appear here as it is published." if locale == "en" else "新内容发布后将在这里持续归档。"}</p>'
-    body = f'''<section class="archive-hero archive-topic-hero"><p class="section-index">{esc(CATEGORY_LABELS[locale][category]).upper()}</p><h1>{esc(title)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/">← {esc(c['brief'])}</a><a href="/{locale}/archive/">{esc(c['archive'])}</a></nav><section class="archive-list">{content}</section>'''
+    body = f'''<section class="archive-hero archive-topic-hero"><p class="section-index">{esc(CATEGORY_LABELS[locale][category]).upper()}</p><h1>{esc(title)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/">← {esc(c['brief'])}</a>{field_link}<a href="/{locale}/archive/">{esc(c['archive'])}</a></nav><section class="archive-list">{content}</section>'''
     structured = {
         "@context": "https://schema.org", "@type": "CollectionPage", "name": title,
         "description": description, "url": canonical, "inLanguage": c["lang"],
@@ -1219,13 +1314,17 @@ def render_sitemap(output, grouped):
             ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
             for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
                 ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": f"{SITE}/{locale}/{suffix}"})
-    for day in sorted(grouped, reverse=True):
+    editions = ai_editions(grouped)
+    edition_dates = [(None, max(item["site_published"] for items in editions.values() for item in items))] if editions else []
+    edition_dates.extend((day, max(item["site_published"] for item in editions[day])) for day in sorted(editions, reverse=True))
+    for day, lastmod in edition_dates:
         for current_locale in ("en", "zh"):
             node = ET.SubElement(root, f"{{{namespace}}}url")
             ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + daily_brief_path(current_locale, day)
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = max(record["site_published"] for record in grouped[day]).date().isoformat()
+            ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
             for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
                 ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + daily_brief_path(locale, day)})
+    for day in sorted(grouped, reverse=True):
         for record in grouped[day]:
             for current_locale in ("en", "zh"):
                 node = ET.SubElement(root, f"{{{namespace}}}url")
@@ -1281,7 +1380,7 @@ def render_news_sitemap(output, grouped, now=None):
             news_node = ET.SubElement(node, f"{{{news}}}news")
             publication = ET.SubElement(news_node, f"{{{news}}}publication")
             ET.SubElement(publication, f"{{{news}}}name").text = COPY[locale]["brand"]
-            ET.SubElement(publication, f"{{{news}}}language").text = "en" if locale == "en" else "zh"
+            ET.SubElement(publication, f"{{{news}}}language").text = "en" if locale == "en" else "zh-cn"
             ET.SubElement(news_node, f"{{{news}}}publication_date").text = record["site_published"].isoformat().replace("+00:00", "Z")
             ET.SubElement(news_node, f"{{{news}}}title").text = clean_text(record[locale]["title"])
     ET.ElementTree(root).write(output / "news-sitemap.xml", encoding="utf-8", xml_declaration=True)
@@ -1325,6 +1424,27 @@ def render_public_data(output, records):
         "license": "Public API access subject to Polyemergence terms and source rights; preserve attribution and canonical URLs.",
         "items": items,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    link_feed_to_archive(target.parent / "latest.json", items)
+
+
+def link_feed_to_archive(feed_path, articles):
+    """Give live cards the canonical URLs of articles rendered in this export."""
+    if not feed_path.is_file():
+        return
+    feed = json.loads(feed_path.read_text(encoding="utf-8"))
+    pages = {article["id"]: article["canonical_urls"] for article in articles}
+    changed = False
+    for story in feed["items"]:
+        urls = pages.get(str(story["id"])) if story.get("domain", "ai") == "ai" else None
+        if story.get("canonical_urls") == urls:
+            continue
+        if urls:
+            story["canonical_urls"] = urls
+        else:
+            story.pop("canonical_urls", None)
+        changed = True
+    if changed:
+        feed_path.write_text(json.dumps(feed, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 class LegacyArticleReader(HTMLParser):
@@ -1475,8 +1595,7 @@ def render_date_notice(output, locale, relative_path, now=None):
     # metadata. It can be migrated when the date is valid; never erase history.
     snapshot = f'<script type="application/json" id="archive-retained-snapshot">{json_ld({"html": original})}</script>'
     body = f'<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]["archive"]}</p><h1>{title}</h1><p>{explanation}</p></section><a class="archive-summary-link" href="/{locale}/archive/">{COPY[locale]["all"]} →</a>{snapshot}'
-    page = page_shell(locale, title + " | Polyemergence", explanation, canonical, alternate, body)
-    page = page.replace('content="index,follow,max-snippet:-1,max-image-preview:large"', 'content="noindex,follow"')
+    page = page_shell(locale, title + " | Polyemergence", explanation, canonical, alternate, body, indexable=False)
     (output / relative_path).write_text(page, encoding="utf-8")
 
 
@@ -1485,6 +1604,7 @@ def refresh_retained_pages(output, records, now=None):
     now = now or datetime.now(timezone.utc)
     current_paths = {article_path(locale, record["published"].astimezone(LOCAL_TZ).date(), record)
                      for record in records for locale in ("en", "zh")}
+    current_ai_days = {item["published"].astimezone(LOCAL_TZ).date() for item in edition_stories(records)}
     upgraded = withheld = 0
     for locale in ("en", "zh"):
         for path in sorted((output / locale / "archive").glob("[0-9][0-9][0-9][0-9]/[0-9][0-9]/**/index.html")):
@@ -1522,6 +1642,13 @@ def refresh_retained_pages(output, records, now=None):
             if day > now:
                 render_date_notice(output, locale, path.relative_to(output), now)
                 withheld += 1
+            elif day.date() not in current_ai_days:
+                # Preserve historical text when an entire date leaves the public corpus.
+                markup = path.read_text(encoding="utf-8")
+                updated = markup.replace('name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"',
+                                         'name="robots" content="noindex,follow"', 1)
+                if updated != markup:
+                    path.write_text(updated, encoding="utf-8")
     return upgraded, withheld
 
 
@@ -1543,11 +1670,16 @@ def main():
         raise SystemExit("No eligible archive records")
     ordered_days = sorted(grouped, reverse=True)
     all_records = [record for day in ordered_days for record in grouped[day]]
+    editions = ai_editions(grouped)
+    edition_days = sorted(editions)
+    older = dict(zip(edition_days[1:], edition_days))
+    newer = dict(zip(edition_days, edition_days[1:]))
     for locale in ("en", "zh"):
         render_indexes(output, locale, grouped)
+        render_edition_directory(output, locale, editions)
         for day in ordered_days:
             render_daily(output, locale, day, grouped[day], ordered_days)
-            render_daily_brief(output, locale, day, grouped[day])
+            render_daily_brief(output, locale, day, editions.get(day, []), older.get(day), newer.get(day))
             for record in grouped[day]:
                 render_article(output, locale, record, all_records)
         for category in CATEGORY_ORDER:

@@ -34,6 +34,17 @@ def structured_data(page):
 
 
 class ArchiveDomainTests(unittest.TestCase):
+    def test_live_feed_links_only_to_included_ai_articles_and_preserves_feed_timestamp(self):
+        urls = {lang: f"https://polyemergence.com/{lang}/archive/2026/11/12/story/" for lang in ("en", "zh")}
+        feed = {"generated_at": "unchanged", "items": [{"id": "story", "domain": "ai"}, {"id": "excluded", "canonical_urls": urls}]}
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "latest.json"
+            path.write_text(json.dumps(feed))
+            archive.link_feed_to_archive(path, [{"id": "story", "domain": "robotics_autonomy", "canonical_urls": urls}])
+            saved = json.loads(path.read_text())
+        self.assertEqual(saved["generated_at"], "unchanged")
+        self.assertEqual(saved["items"], [{"id": "story", "domain": "ai", "canonical_urls": urls}, {"id": "excluded"}])
+
     def test_prose_keeps_double_underscore_identifiers(self):
         prose = archive.archive_prose("Use `__init__` and __name__ without changing identifiers.")
         self.assertIn("__init__", prose)
