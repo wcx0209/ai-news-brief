@@ -1,6 +1,7 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 import importlib.util
+import json
 import os
 from pathlib import Path
 import sys
@@ -16,7 +17,7 @@ script = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(script)
 
 
-def plan():
+def plan(main=3, signals=0):
     def event(number):
         row = {'id': 'source-' + str(number), 'url': 'https://example.org/story-' + str(number), 'source': 'Fixture lab', 'source_published_at': '2026-11-10T12:00:00Z',
                'domain': 'ai', 'importance': 80, 'scores': {'confidence': 80},
@@ -24,7 +25,8 @@ def plan():
                'en': {'title': 'Lab announcement', 'summary': 'The lab announced initial results.'}}
         return {'event_id': 'event-' + str(number), 'representative': row,
                 'support': [row], 'evidence_ids': [row['id']]}
-    return {'shortlist': {'main': [event(1), event(2), event(3)], 'signals': []}, 'coverage': {}}
+    events = [event(i + 1) for i in range(main + signals)]
+    return {'shortlist': {'main': events[:main], 'signals': events[main:]}, 'coverage': {}}
 
 
 def draft(packet):
@@ -78,6 +80,45 @@ class WeeklyGenerationTests(unittest.TestCase):
         first['evidence_ids'] = [row['id'] for row in first['support']]
         packet = generation.build_packet(value, self.issue)
         self.assertEqual(packet['main_events'][0]['evidence_ids'], ['ref-0', 'ref-1', 'ref-2'])
+
+    def test_large_packet_retains_all_events_and_sources_within_original_input_budget(self):
+        selection = plan(main=9, signals=8)
+        for event in selection['shortlist']['main'] + selection['shortlist']['signals']:
+            row = event['representative']
+            for locale in ('zh', 'en'):
+                row[locale].update(summary='S' * 1800, full='F' * 2200)
+            event['support'].append({**row, 'id': row['id'] + '-second', 'url': row['url'] + '-second'})
+            row['original_read'] = {'status': 'retrieved', 'source_url': row['url'], 'excerpt': 'X' * 6000}
+        packet = generation.build_packet(selection, self.issue)
+        self.assertLessEqual(len(json.dumps(packet, ensure_ascii=False)), 100000)
+        self.assertEqual(len(packet['allowed_evidence_ids']), 34)
+        self.assertEqual(len(packet['early_signals']), 8)
+        for event in packet['main_events'] + packet['early_signals']:
+            original, secondary = event['evidence']
+            self.assertTrue(original['original_read']['excerpt_truncated'])
+            self.assertGreaterEqual(len(original['original_read']['excerpt']), 300)
+            self.assertGreaterEqual(len(secondary['zh']['summary']), 300)
+        self.assertEqual(len(selection['shortlist']['main'][0]['representative']['original_read']['excerpt']), 6000)
+        self.assertEqual(generation.build_packet(selection, self.issue), packet)
+
+    def test_expanded_draft_recovers_final_signal_in_both_languages(self):
+        selection = plan(main=11, signals=5)
+        packet = generation.build_packet(selection, self.issue)
+        complete = draft(generation.build_packet(plan(main=16), self.issue))
+        for content in complete.values():
+            content['early_signals'] = content['main_events'][11:]
+            content['main_events'] = content['main_events'][:11]
+            content['next_watch'] = [{'text': f'Question {i}?', 'evidence_ids': [f'source-{i}']}
+                                     for i in range(1, 6)]
+        partial = deepcopy(complete)
+        partial['en']['early_signals'].pop()
+        call = MagicMock(side_effect=[partial, {'issues': []}, complete, {'issues': []}])
+        report, _ = generation.generate_review(selection, self.issue, call)
+        self.assertEqual(call.call_count, 4)
+        for i in (0, 2):
+            self.assertIn('11 main_events and 5 early_signals', call.call_args_list[i].args[0])
+        for locale in ('zh', 'en'):
+            self.assertEqual(report[locale]['early_signals'][-1]['event_id'], packet['early_signals'][-1]['event_id'])
 
     def test_untrusted_source_text_is_not_interpreted_or_executed(self):
         value = plan()

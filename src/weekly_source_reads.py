@@ -12,11 +12,10 @@ import re
 
 from agent_reach_client import AgentReachClient, _validate_url
 from reach_content import same_article_url
+from weekly_editorial import weekly_event_limit
 
 
-MAX_MAIN = 8
-MAX_SIGNALS = 2
-MAX_URLS = 10
+MAX_URLS = weekly_event_limit()
 MAX_WORKERS = 4
 TIMEOUT_SECONDS = 20
 MAX_EXCERPT_CHARS = 6000
@@ -104,9 +103,9 @@ def _attach(event, selected, read):
 
 
 def enrich_selected_sources(plan, reader=None):
-    """Return ``(copied_plan, private_audit)`` with at most 10 selected URL reads.
+    """Return ``(copied_plan, private_audit)`` within the shared weekly URL budget.
 
-    Each of the selected eight main/two signal events contributes at most one
+    Each selected event contributes at most one
     URL. Shared URLs are read once. Read failures remain evidence gaps; they
     never replace summaries, source dates, publisher names, or source URLs.
     """
@@ -120,11 +119,13 @@ def enrich_selected_sources(plan, reader=None):
     enriched = deepcopy(plan)
     shortlist = enriched.get('shortlist', {})
     targets, urls = [], []
-    for section, limit in (('main', MAX_MAIN), ('signals', MAX_SIGNALS)):
-        for index, event in enumerate(shortlist.get(section, [])):
+    for section in ('main', 'signals'):
+        for event in shortlist.get(section, []):
             row = _selected_row(event)
             url = _safe_url(row.get('url')) if row else None
-            code = 'SOURCE_READ_BUDGET_EXCEEDED' if index >= limit else 'UNSAFE_URL' if not url else None
+            code = None if url else 'UNSAFE_URL'
+            if url and url not in urls and len(urls) >= MAX_URLS:
+                code = 'SOURCE_READ_BUDGET_EXCEEDED'
             if code:
                 read = _unavailable(url or '', code)
                 _attach(event, row, read)
@@ -133,9 +134,6 @@ def enrich_selected_sources(plan, reader=None):
                 if url not in urls:
                     urls.append(url)
             targets.append((event, row, url, read))
-    # Section caps above imply this bound, independently of caller plan sizes.
-    if len(urls) > MAX_URLS:
-        raise ValueError('weekly_source_url_bound_exceeded')
     reads = {}
     if urls:
         with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(urls))) as pool:

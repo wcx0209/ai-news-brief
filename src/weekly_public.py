@@ -41,7 +41,10 @@ COPY = {
         "coverage_note": "These counts describe the supplied selection, not industry activity or momentum.",
         "process": "How this was produced", "process_note": "AI-assisted synthesis based on existing news summaries. This page does not claim human editorial review or independent fact-checking. Reported facts remain attributed to the linked sources; interpretations and uncertainty are identified separately.",
         "publisher": "Published by PolyEmergence, a sole proprietorship in Singapore.", "standards": "Editorial standards", "corrections": "Corrections",
-        "by": "By", "contents": "In this edition", "fields": "Selected fields", "fields_note": "Browse the source archives for the fields selected in this edition:", "field_archive": "archive", "cover": "Edition topic cover",
+        "by": "By", "contents": "In this edition", "fields": "Selected fields", "field_archive": "archive", "cover": "Edition topic cover",
+        "fields_note": "Coverage of fields with qualifying events · {selected}/{qualified}",
+        "supplements": "More from the same week",
+        "supplements_note": "These archive links add context from other fields. The coverage table counts the original selection.",
     },
     "zh": {
         "lang": "zh-Hans", "brand": "多重涌现", "home": "领域", "weekly": "周报", "archive": "归档", "method": "方法", "feedback": "反馈",
@@ -69,7 +72,10 @@ COPY = {
         "coverage_note": "这些计数仅描述本期选材，不代表行业热度或发展速度。",
         "process": "制作与核验说明", "process_note": "本周报使用 AI 辅助综合已有新闻摘要，不声称已经过人工编辑审阅或独立事实核查。事实摘要保留来源归属，编辑判断与不确定性分别列明；请通过所列原文核实。",
         "publisher": "由在新加坡以独资形式经营的 PolyEmergence 发布。", "standards": "编辑标准", "corrections": "纠错记录",
-        "by": "作者机构", "contents": "本期目录", "fields": "本期入选领域", "fields_note": "继续浏览本期入选领域的来源归档：", "field_archive": "归档", "cover": "本期主题封面",
+        "by": "作者机构", "contents": "本期目录", "fields": "本期入选领域", "field_archive": "归档", "cover": "本期主题封面",
+        "fields_note": "本周有 {qualified} 个领域的事件达到选材标准，其中 {selected} 个领域入选。",
+        "supplements": "同期补读",
+        "supplements_note": "以下报道从同期归档中补选，方便查阅其他领域的进展。选材统计沿用原刊数据。",
     },
 }
 
@@ -218,10 +224,14 @@ def _event(event, sources, locale):
     return f'<article class="weekly-event"><h3>{_esc(_text(event.get("title"), c["untitled"]))}</h3>{"".join(parts)}{_source_notes(event.get("evidence_ids"), sources, locale)}</article>'
 
 
+def _coverage_fields(payload):
+    coverage = payload.get("coverage")
+    return _rows(coverage.get("fields")) if isinstance(coverage, Mapping) else _rows(coverage)
+
+
 def _coverage(payload, locale):
     c = COPY[locale]
-    coverage = payload.get("coverage")
-    fields = _rows(_obj(coverage).get("fields")) if isinstance(coverage, Mapping) else _rows(coverage)
+    fields = _coverage_fields(payload)
     if not fields:
         return ""
     rows = []
@@ -241,24 +251,66 @@ def _byline(locale):
 def _selected_fields(payload, locale):
     """Link only selected, registered fields; counts never imply momentum."""
     c = COPY[locale]
-    coverage = payload.get("coverage")
-    fields = _rows(_obj(coverage).get("fields")) if isinstance(coverage, Mapping) else _rows(coverage)
     links, seen = [], set()
-    for field in fields:
+    qualified = 0
+    complete_counts = True
+    for field in _coverage_fields(payload):
         domain, selected = field.get("domain"), field.get("selected_count")
-        if (domain not in REGISTERED_DOMAINS or domain in seen or not isinstance(selected, int)
-                or isinstance(selected, bool) or selected <= 0):
+        if domain not in REGISTERED_DOMAINS or domain in seen:
+            complete_counts = False
             continue
         seen.add(domain)
+        candidates = field.get("qualified_count")
+        if type(selected) is not int or type(candidates) is not int or not 0 <= selected <= candidates:
+            complete_counts = False
+        elif candidates:
+            qualified += 1
+        if type(selected) is not int or selected <= 0:
+            continue
         label = _text(_obj(field.get("domain_labels")).get(locale), domain)
         links.append(f'<a href="/{locale}/archive/fields/{domain}/">{_esc(label)} {c["field_archive"]}</a>')
-    return (f'<section class="weekly-fields" id="weekly-fields" aria-labelledby="weekly-fields-title"><h2 id="weekly-fields-title">{c["fields"]}</h2><p>{c["fields_note"]}</p><div class="weekly-field-links">{"".join(links)}</div></section>'
-            if links else "")
+    if not links:
+        return ""
+    summary = ""
+    if complete_counts:
+        note = c["fields_note"].format(qualified=qualified, selected=len(links))
+        summary = f"<p>{note}</p>"
+    return f'<section class="weekly-fields" id="weekly-fields" aria-labelledby="weekly-fields-title"><h2 id="weekly-fields-title">{c["fields"]}</h2>{summary}<div class="weekly-field-links">{"".join(links)}</div></section>'
 
 
-def _contents(content, locale):
+def _supplements(payload, locale, supplements):
+    c = COPY[locale]
+    labels = {
+        field["domain"]: _text(_obj(field.get("domain_labels")).get(locale), field["domain"])
+        for field in _coverage_fields(payload)
+        if field.get("domain") in REGISTERED_DOMAINS and field.get("selected_count") == 0
+    }
+    rows = []
+    for item in _rows(supplements):
+        domain = _text(item.get("domain"))
+        url = _archive_url(_obj(item.get("canonical_urls")).get(locale), locale)
+        title = _text(_obj(item.get(locale)).get("title"))
+        if domain not in labels or not title or not url:
+            continue
+        source = _text(item.get("source"))
+        label = labels.pop(domain)
+        metadata = f"{label} · {source}" if source else label
+        rows.append(f'<li><span class="weekly-source-meta">{_esc(metadata)}</span>'
+                    f'<a class="weekly-source-title" href="{_esc(url)}">{_esc(title)}</a></li>')
+    if not rows:
+        return ""
+    return (f'<section class="weekly-fields" id="weekly-supplements" aria-labelledby="weekly-supplements-title">'
+            f'<h2 id="weekly-supplements-title">{c["supplements"]}</h2><p>{c["supplements_note"]}</p>'
+            f'<ul class="weekly-watch">{"".join(rows)}</ul></section>')
+
+
+def _contents(content, locale, has_fields, has_supplements):
     c = COPY[locale]
     sections = [("weekly-insights", "synthesis")]
+    if has_fields:
+        sections.append(("weekly-fields", "fields"))
+    if has_supplements:
+        sections.append(("weekly-supplements", "supplements"))
     if _text(_obj(content.get("lead")).get("text")):
         sections.append(("weekly-selection", "lead"))
     sections.extend((("weekly-main-events", "main"), ("weekly-signals", "signals")))
@@ -287,7 +339,7 @@ def _shell(locale, title, description, body, schema, identifier=None):
 <main id="main" class="weekly-main">{body}</main><footer class="weekly-footer"><p>{c['publisher']}</p><p><a href="/{locale}/standards/">{c['standards']}</a> · <a href="/{locale}/corrections/">{c['corrections']}</a> · <a href="/{locale}/weekly/">{c['all']}</a></p></footer></body></html>'''
 
 
-def render_weekly_issue(payload, locale):
+def render_weekly_issue(payload, locale, supplements=()):
     """Render a public issue without changing payload or performing any I/O."""
     locale = _locale(locale)
     payload = _obj(payload)
@@ -302,7 +354,10 @@ def render_weekly_issue(payload, locale):
     if modified and published and modified > published:
         metadata += f'<p><strong>{c["modified"]}</strong> {_esc(_time(payload.get("modified_at"), locale))}</p>'
     intro = f'<nav class="weekly-breadcrumb"><a href="/{locale}/weekly/">← {c["all"]}</a></nav><header class="weekly-issue-header"><p class="weekly-eyebrow">{c["ai"]}</p><h1>{_esc(title)}</h1>{_byline(locale)}<p class="weekly-dek">{_esc(description)}</p><div class="weekly-issue-meta">{metadata}</div></header>'
-    body = [intro, _contents(content, locale), _synthesis(content, sources, locale), _cover(identifier, locale, weekly_topic(payload, locale)), _selected_fields(payload, locale)]
+    fields = _selected_fields(payload, locale)
+    extra = _supplements(payload, locale, supplements)
+    body = [intro, _contents(content, locale, bool(fields), bool(extra)), _synthesis(content, sources, locale),
+            _cover(identifier, locale, weekly_topic(payload, locale)), fields, extra]
     lead = _obj(content.get("lead"))
     if _text(lead.get("text")):
         body.append(f'<section class="weekly-section" id="weekly-selection"><h2>{c["lead"]}</h2><p class="weekly-lead">{_esc(lead["text"])}</p>{_source_notes(lead.get("evidence_ids"), sources, locale)}</section>')

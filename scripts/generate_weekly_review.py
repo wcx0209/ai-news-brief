@@ -163,6 +163,9 @@ def main(argv=None):
                           selected_main=len(plan['shortlist']['main']), selected_signals=len(plan['shortlist']['signals']))
         if len(plan['shortlist']['main']) < 3:
             raise ValueError('not_enough_qualified_independent_events_for_weekly_review')
+        coverage = render_coverage(plan)
+        if any(field['qualified_count'] and not field['selected_count'] for field in coverage.get('fields', [])):
+            raise ValueError('weekly_missing_qualified_field')
         plan, source_read_audit = enrich_selected_sources(plan)
         save('source-read-audit.json', source_read_audit)
         generation['original_source_reads'] = {
@@ -186,7 +189,7 @@ def main(argv=None):
         generation['model'] = model.model
         generation['calls'] = model.calls
         report, packet = generate_review(plan, issue, model)
-        report['coverage'] = render_coverage(plan)
+        report['coverage'] = coverage
         save('weekly-review.json', report)
         save('automated-editorial-review.json', report['editorial_review'])
         html = render_review(report, catalog)

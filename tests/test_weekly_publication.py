@@ -17,13 +17,13 @@ NOW = datetime(2026, 11, 16, 12, tzinfo=timezone.utc)
 PUBLISHED = "2026-11-16T10:00:00Z"
 
 
-def fixture():
+def fixture(count=3):
     issue = {"week_start": "2026-11-09", "week_end": "2026-11-15", "timezone": "Asia/Singapore",
              "start": "2026-11-08T16:00:00Z", "end": "2026-11-15T16:00:00Z", "end_exclusive": True,
              "generated_at": "2026-11-16T02:00:00Z", "status": "DRAFT"}
     packet = {"issue": deepcopy(issue), "main_events": [], "early_signals": []}
     catalog = []
-    for index in range(3):
+    for index in range(count):
         identifier = f"source-{index}"
         row = {"id": identifier, "url": f"https://source.example/story/{index}", "source": "Source Lab",
                "source_published_at": "2026-11-12T08:00:00Z", "published_at": "2026-11-12T08:00:00Z",
@@ -37,7 +37,7 @@ def fixture():
     report = {"issue": issue, "editorial_review": {"human_approved": False, "independently_verified": False,
                                                    "revision_made": False, "audit": {"issues": []}},
               "coverage": {"scope": "loaded_archive_only", "fields": [{"domain": "ai", "domain_labels": {"en": "AI", "zh": "人工智能"},
-                                                                         "selected_count": 3, "qualified_count": 5}]}}
+                                                                         "selected_count": count, "qualified_count": max(5, count)}]}}
     for locale in ("zh", "en"):
         synthesis = {"intro": "A reading of this selection.", "limits": "This selection does not establish a global trend.",
                      "evidence_ids": ["source-0", "source-1"]}
@@ -49,7 +49,7 @@ def fixture():
                           "main_events": [{"event_id": f"event-{index}", "title": f"Selected event {index}",
                                            "what_changed": "The source reports a change.", "why_it_matters": "This may matter if the claim holds.",
                                            "uncertainty": "The supplied material does not establish the strongest baseline.",
-                                           "evidence_ids": [f"source-{index}"]} for index in range(3)],
+                                           "evidence_ids": [f"source-{index}"]} for index in range(count)],
                           "early_signals": [], "next_watch": [{"text": "Will the source publish a comparison?", "evidence_ids": ["source-0"]}],
                           "follow_up": {"available": False, "note": "No earlier issue was supplied.", "items": []}}
     return report, packet, catalog
@@ -63,6 +63,16 @@ def publish(report=None, packet=None, catalog=None, **kwargs):
 
 
 class WeeklyPeriodPublicationTests(unittest.TestCase):
+    def test_full_slate_and_missing_field_gate(self):
+        report, packet, catalog = fixture(16)
+        for section in (report["zh"], report["en"], packet):
+            section["early_signals"] = section["main_events"][11:]
+            del section["main_events"][11:]
+        self.assertEqual(len(publish(report, packet, catalog)["sources"]), 16)
+        report["coverage"]["fields"].append({"domain": "space_economy", "qualified_count": 1, "selected_count": 0})
+        with self.assertRaisesRegex(ValueError, "weekly_missing_qualified_field"):
+            publish(report, packet, catalog)
+
     def test_latest_complete_week_uses_sgt_not_utc_or_current_week(self):
         self.assertEqual(latest_completed_week("2026-11-15T15:59:59Z"), "2026-11-02")
         self.assertEqual(latest_completed_week("2026-11-15T16:00:00Z"), "2026-11-09")

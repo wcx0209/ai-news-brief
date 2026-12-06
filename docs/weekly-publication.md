@@ -10,9 +10,15 @@ Singapore week, using original source publication timestamps rather than crawl
 or database insertion dates. Daily collection remains at 06:00/18:00 UTC.
 
 For an unpublished week, Actions reads PostgreSQL in a read-only transaction,
-uses the existing cloud Gemini API, selects up to eight main events and two
-watchlist events, reads at most one original URL per selected event through the
-existing anonymous Agent Reach adapter (10 URLs, four workers, 20-second request
+reserves one event per qualified field, then prioritizes four AI items when
+available. AI can have up to six selections and other fields up to two each.
+The budget is 16 events or the registered field count, whichever is larger.
+Up to 11 main events score at least 70. Signals use the remaining places,
+including qualifying fields scoring 65–69. Empty fields stay visible in the
+coverage table. Both generation and initial release check for missed fields.
+The existing cloud Gemini API receives a bounded evidence packet. The job
+reads at most one original URL per selected event through the anonymous
+Agent Reach adapter (one shared event budget, four workers, 20-second request
 budget, 6,000 characters per source), and generates the bilingual report and plain-language
 signal/structure/consequence opening. It checks citations, week boundaries,
 translation alignment, evidence diversity, safe URLs, privacy and the final
@@ -22,6 +28,10 @@ quantum-advantage or executive-change claims additionally requires a cited
 original-source excerpt with matching article provenance. Failed reads remain
 evidence gaps and block those releases; a successful read establishes what the
 publisher says, not independent factual verification. No article database writes occur.
+
+When re-rendering older issues, the exporter links one qualifying bilingual
+archive article per missed field from the same source-date window. These
+supplements leave the stored issue, original selection counts and dates intact.
 
 Only one transient provider retry is allowed, before any successful response.
 Quality failures do not trigger repeated generation to hunt for a passing draft.

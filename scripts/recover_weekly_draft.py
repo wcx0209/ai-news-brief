@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from generate_weekly_review import render_coverage, week_window
 from model_json import parse_json_response
 from publish_weekly import load_json
+from weekly_editorial import weekly_event_limit
 from weekly_generation import (AUDIT_PROMPT, CloudGemini, _validate_new_draft, build_packet, generate_review,
                                validate_draft, validate_editorial_audit)
 from weekly_publication import _require_original_for_high_impact, prepare_publication
@@ -73,8 +74,8 @@ def restore(source, issue):
     if len(by_id) != len(catalog) or sorted(by_id) != packet.get('allowed_evidence_ids'):
         raise ValueError('weekly_repair_catalog_mismatch')
     apply_reads(plan, by_id)
-    if (build_packet(plan, issue) != packet or not 3 <= len(plan['shortlist']['main']) <= 8
-            or len(plan['shortlist']['signals']) > 2):
+    if (build_packet(plan, issue) != packet or len(plan['shortlist']['main']) < 3
+            or len(plan['shortlist']['main']) + len(plan['shortlist']['signals']) > weekly_event_limit()):
         raise ValueError('weekly_repair_saved_selection_mismatch')
     try:
         validate_draft(draft, packet)

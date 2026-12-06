@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from source_images import normalize_source_url
 from reach_content import same_article_url
+from weekly_editorial import weekly_event_limit
 from weekly_generation import validate_draft
 from weekly_synthesis import DIMENSIONS, evidence_components, validate_synthesis
 
@@ -321,8 +322,11 @@ def prepare_publication(report, packet, catalog, *, published_at, prior=None,
                 _fail("invalid_event_sources")
             for source_id in event["evidence_ids"]:
                 _identifier(source_id)
-    if len(packet["main_events"]) < 3 or len(packet["main_events"]) + len(packet["early_signals"]) > 12:
+    if len(packet["main_events"]) < 3 or len(packet["main_events"]) + len(packet["early_signals"]) > weekly_event_limit():
         _fail("invalid_event_count")
+    coverage = _coverage(report.get("coverage"))
+    if prior is None and any(field["qualified_count"] and not field["selected_count"] for field in coverage["fields"]):
+        _fail("weekly_missing_qualified_field")
     if len(catalog) > 100:
         _fail("source_count_bound")
     rows = {}
@@ -368,7 +372,7 @@ def prepare_publication(report, packet, catalog, *, published_at, prior=None,
         "period_start": _iso(start), "period_end": _iso(end), "published_at": _iso(publication),
         "modified_at": _iso(publication), "generated_at": _iso(generated), **locales,
         "sources": [_source(rows[key], monday, start, end) for key in sorted(references)],
-        "coverage": _coverage(report.get("coverage")),
+        "coverage": coverage,
         "process": {"ai_assisted": True, "human_reviewed": False, "independently_verified": False},
     }
     if prior is not None:

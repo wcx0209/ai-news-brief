@@ -53,6 +53,29 @@ def snapshots(output):
 
 
 class WeeklyExportTests(unittest.TestCase):
+    def test_supplements_respect_period_scores_bilingual_links_and_original_selection(self):
+        payload = fixture()
+        payload["coverage"]["fields"] = [
+            {"domain": "energy_storage", "selected_count": 0, "qualified_count": 2,
+             "domain_labels": {"en": "Energy", "zh": "能源"}}]
+        def story(key, score=78, stamp="2026-11-12T03:00:00Z"):
+            return {"id": key, "source": "Energy Desk", "url": f"https://example.org/{key}",
+                    "domain": "energy_storage", "importance": score, "scores": {"confidence": 85},
+                    "source_published_at": stamp, "date_basis": "source_published",
+                    "canonical_urls": {lang: f"https://polyemergence.com/{lang}/archive/2026/11/12/{key}/"
+                                       for lang in ("en", "zh")},
+                    "en": {"title": "Battery storage project opens", "summary": "A new project."},
+                    "zh": {"title": "储能项目投运", "summary": "新项目已投入使用。"}}
+        bad = story("bad", 99)
+        bad["canonical_urls"]["zh"] = "https://external.example/zh/archive/"
+        rows = [bad, story("source-one", 99), story("late", 99, payload["period_end"]),
+                story("low", 60), story("valid")]
+        before = deepcopy(payload)
+        extra = exporter.weekly_supplements(payload, rows)
+        self.assertEqual([item["id"] for item in extra], ["valid"])
+        self.assertEqual(exporter.weekly_supplements(payload, rows[:-1]), [])
+        self.assertEqual(payload, before)
+
     def test_static_outputs_have_canonical_routes_stored_dates_and_escaped_xml(self):
         payload = fixture()
         with tempfile.TemporaryDirectory() as directory:

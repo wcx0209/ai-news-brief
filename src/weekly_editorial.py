@@ -15,14 +15,15 @@ import re
 import unicodedata
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from editorial_domains import domain_ids
+
 
 DEFAULT_START_UTC = "2026-11-08T16:00:00Z"
 DEFAULT_END_UTC = "2026-11-15T16:00:00Z"
-REGISTERED_DOMAINS = (
-    "ai", "programmable_life", "robotics_autonomy", "energy_storage",
-    "space_economy", "advanced_materials", "quantum_technology", "neurotechnology",
-    "climate_water_environment", "agrifood_technology", "advanced_manufacturing",
-)
+REGISTERED_DOMAINS = tuple(domain_ids())
+AI_TARGET = 4
+AI_LIMIT = 6
+OTHER_FIELD_LIMIT = 2
 METHOD_FIELDS = ("signal", "structure", "consequence", "confidence", "momentum")
 SOURCE_DATE_BASES = {"source_published", "source_reader_published", "source_metadata"}
 GENERIC_TAGS = {
@@ -266,26 +267,53 @@ def _event_groups(items):
     return sorted(groups, key=_group_rank)
 
 
-def _balanced_pick(groups, count, already=(), *, main=False, score_gap=8):
-    chosen = []
-    prior = list(already)
-    while len(chosen) < count:
-        counts = Counter(_domain(item["representative"]) for item in prior + chosen)
-        candidates = [group for group in groups if group not in chosen and group not in prior
-                      and counts[_domain(group["representative"])] < (3 if _domain(group["representative"]) == "ai" and main else 4 if _domain(group["representative"]) == "ai" else 3)]
-        if not candidates:
+def weekly_event_limit():
+    """Keep the same publication budget across selection, generation and review."""
+    return max(16, len(REGISTERED_DOMAINS))
+
+
+def _select_events(groups, main_floor, max_main, max_signals, total_limit):
+    """Reserve one event per field before filling extra places in editorial rank order."""
+    leaders, ai_extra, reserves = [], [], []
+    counts = Counter()
+    for group in groups:  # _event_groups has already ranked and deduplicated them.
+        domain = _domain(group["representative"])
+        counts[domain] += 1
+        if counts[domain] == 1:
+            leaders.append(group)
+        elif domain == "ai" and counts[domain] <= AI_TARGET:
+            ai_extra.append(group)
+        elif counts[domain] <= (AI_LIMIT if domain == "ai" else OTHER_FIELD_LIMIT):
+            reserves.append(group)
+
+    # Fields with no main-quality item need a signal slot. Reallocate space
+    # within the total budget, without ever lowering the main score threshold.
+    if max_signals is None:
+        signal_only = sum(group["representative"]["importance"] < main_floor for group in leaders)
+        max_signals = max(5, signal_only, len(leaders) - max_main)
+    max_signals = max(0, min(total_limit, int(max_signals)))
+    selected = []
+    weak_count = 0
+    for group in leaders + ai_extra + reserves:
+        if len(selected) >= min(total_limit, max_main + max_signals):
             break
-        candidates.sort(key=_group_rank)
-        best = candidates[0]["representative"]["importance"]
-        comparable_new_fields = [group for group in candidates
-                                 if counts[_domain(group["representative"])] == 0
-                                 and group["representative"]["importance"] >= best - score_gap]
-        chosen.append(comparable_new_fields[0] if comparable_new_fields else candidates[0])
-    return chosen
+        if group["representative"]["importance"] < main_floor:
+            if weak_count >= max_signals:
+                continue
+            weak_count += 1
+        selected.append(group)
+
+    main, signals = [], []
+    for group in sorted(selected, key=_group_rank):
+        if len(main) < max_main and group["representative"]["importance"] >= main_floor:
+            main.append(group)
+        else:
+            signals.append(group)
+    return main, signals
 
 
 def build_weekly_plan(records, *, start_utc=DEFAULT_START_UTC, end_utc=DEFAULT_END_UTC,
-                      max_candidates=24, max_main=8, max_signals=2, min_importance=65,
+                      max_candidates=None, max_main=11, max_signals=None, min_importance=65,
                       min_confidence=65, main_min_importance=70, registered_domains=REGISTERED_DOMAINS):
     """Return a bilingual, traceable selection plan for a review-only draft.
 
@@ -296,14 +324,16 @@ def build_weekly_plan(records, *, start_utc=DEFAULT_START_UTC, end_utc=DEFAULT_E
     start, end = _date(start_utc), _date(end_utc)
     if not start or not end or start >= end:
         raise ValueError("An explicit timezone-aware, increasing weekly interval is required")
-    max_candidates = max(0, min(24, int(max_candidates)))
-    max_main = max(0, min(12, int(max_main), max_candidates))
-    max_signals = max(0, min(12 - max_main, int(max_signals), max_candidates - max_main))
     min_importance, min_confidence = max(65, _score(min_importance)), max(65, _score(min_confidence))
     main_min_importance = max(min_importance, _score(main_min_importance))
     registered = list(dict.fromkeys(_text(value.get("id") if isinstance(value, dict) else value)
                                     for value in registered_domains))
     registered = [value for value in registered if value]
+    candidate_limit = max(24, len(registered))
+    if max_candidates is not None:
+        candidate_limit = max(0, min(candidate_limit, int(max_candidates)))
+    total_limit = min(candidate_limit, max(weekly_event_limit(), len(registered)))
+    max_main = max(0, min(total_limit, int(max_main)))
     eligible, exclusions = [], []
     input_counts = Counter()
     input_count = 0
@@ -347,16 +377,15 @@ def build_weekly_plan(records, *, start_utc=DEFAULT_START_UTC, end_utc=DEFAULT_E
                      "importance": importance, "scores": normalized_scores, "claims_verified": False})
         eligible.append(item)
     groups = _event_groups(eligible)
-    main = _balanced_pick([group for group in groups if group["representative"]["importance"] >= main_min_importance], max_main, main=True)
-    signals = _balanced_pick(groups, max_signals, already=main)
+    main, signals = _select_events(groups, main_min_importance, max_main, max_signals, total_limit)
     for section, chosen in (("main", main), ("signals", signals)):
         for group in chosen:
             group["selection_reason"] = {
-                "en": f"Meets supplied Method importance/confidence gates; selected for {section} with bounded field diversity. This is not a factual verification.",
-                "zh": "达到已有 Method 重要性与置信度门槛，并按有限跨领域规则入选" + ("重点" if section == "main" else "观察信号") + "；不代表事实已获核验。",
+                "en": f"Meets supplied Method importance/confidence gates; selected for {section} with priority for field coverage. This is not a factual verification.",
+                "zh": "达到已有 Method 重要性与置信度门槛，并按领域覆盖优先原则入选" + ("重点" if section == "main" else "观察信号") + "；不代表事实已获核验。",
             }
     selected_ids = {group["event_id"] for group in main + signals}
-    candidates = (main + signals + [group for group in groups if group["event_id"] not in selected_ids])[:max_candidates]
+    candidates = (main + signals + [group for group in groups if group["event_id"] not in selected_ids])[:candidate_limit]
     for group in candidates:
         if not group["selection_reason"]:
             group["selection_reason"] = {
@@ -396,7 +425,7 @@ def build_weekly_plan(records, *, start_utc=DEFAULT_START_UTC, end_utc=DEFAULT_E
                      "selected_domains": sorted({_domain(group["representative"]) for group in main + signals}),
                      "domain_counts": domain_counts},
         "selection_rules": {"min_importance": min_importance, "main_min_importance": main_min_importance,
-                            "min_confidence": min_confidence, "max_main_ai": 3, "max_total_ai": 4,
-                            "max_total_per_other_domain": 3, "diversity_score_gap": 8, "max_total": 12},
+                            "min_confidence": min_confidence, "max_total_ai": AI_LIMIT, "target_ai": AI_TARGET,
+                            "max_total_per_other_domain": OTHER_FIELD_LIMIT, "max_total": total_limit},
         "warnings": warnings,
     }

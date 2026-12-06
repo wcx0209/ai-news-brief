@@ -141,16 +141,18 @@ class WeeklySourceReadTests(unittest.TestCase):
         reader.assert_called_once_with(value['shortlist']['main'][0]['representative']['url'])
         self.assertEqual(enriched['shortlist']['main'][0]['representative']['original_read']['status'], 'retrieved')
 
-    def test_one_url_per_event_ten_unique_urls_max_and_no_reserve_reads(self):
-        value = plan(main=9, signals=3)
+    def test_one_url_per_event_shared_url_budget_and_no_reserve_reads(self):
+        value = plan(main=11, signals=sources.MAX_URLS - 11 + 2)
         for selected in value['shortlist']['main'] + value['shortlist']['signals']:
             selected['support'].append(record('unselected-' + selected['event_id']))
         reader = MagicMock(side_effect=response)
         enriched, audit = sources.enrich_selected_sources(value, reader=reader)
-        self.assertEqual(reader.call_count, 10)
-        self.assertEqual(audit['requested_unique_urls'], 10)
+        self.assertEqual(reader.call_count, sources.MAX_URLS)
+        self.assertEqual(audit['requested_unique_urls'], sources.MAX_URLS)
         self.assertEqual(audit['max_workers'], 4)
-        for selected in (enriched['shortlist']['main'][8], enriched['shortlist']['signals'][2]):
+        for selected in (enriched['shortlist']['main'][10], enriched['shortlist']['signals'][4]):
+            self.assertEqual(selected['representative']['original_read']['status'], 'retrieved')
+        for selected in enriched['shortlist']['signals'][-2:]:
             self.assertEqual(selected['representative']['original_read']['error_code'], 'SOURCE_READ_BUDGET_EXCEEDED')
         self.assertTrue(all('unselected-' not in call.args[0] for call in reader.call_args_list))
         self.assertNotIn('original_read', enriched['candidates'][0]['representative'])

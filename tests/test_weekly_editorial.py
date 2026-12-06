@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from weekly_editorial import REGISTERED_DOMAINS, build_weekly_plan, canonical_report_url
+from weekly_editorial import REGISTERED_DOMAINS, build_weekly_plan, canonical_report_url, weekly_event_limit
 
 
 def article(identifier="a", *, domain="ai", importance=85, confidence=80, **overrides):
@@ -134,18 +134,48 @@ class ConservativeEventGroupingTests(unittest.TestCase):
 
 
 class WeeklyBalanceAndAuditTests(unittest.TestCase):
-    def test_main_eight_signals_two_with_bounded_diversity_and_full_audit(self):
+    def test_all_fields_receive_a_slot_before_filling_ai_and_ranking_reserves(self):
         records = [article(f"ai-{index}", importance=95-index) for index in range(8)]
         records += [article(f"field-{index}", domain=domain, importance=92-index)
                     for index, domain in enumerate(REGISTERED_DOMAINS[1:])]
         plan = build_weekly_plan(records)
-        self.assertEqual(len(plan["shortlist"]["main"]), 8)
-        self.assertEqual(len(plan["shortlist"]["signals"]), 2)
-        self.assertLessEqual(sum(group["representative"]["domain"] == "ai" for group in plan["shortlist"]["main"]), 3)
-        self.assertEqual(len(plan["domain_counts"]), 11)
+        self.assertEqual(len(plan["shortlist"]["main"]), 11)
+        self.assertEqual(len(plan["shortlist"]["signals"]), 5)
+        self.assertEqual(set(plan["coverage"]["selected_domains"]), set(REGISTERED_DOMAINS))
+        self.assertEqual(plan["domain_counts"]["ai"]["main"] + plan["domain_counts"]["ai"]["signals"], 6)
+        self.assertEqual(len(plan["domain_counts"]), len(REGISTERED_DOMAINS))
         self.assertFalse(plan["claims_verified"])
         self.assertEqual(plan["coverage"]["scope"], "loaded_archive_only")
         self.assertTrue(all(group["selection_reason"].get("zh") for group in plan["candidates"]))
+
+    def test_weak_but_eligible_fields_use_signal_slots_without_promoting_them(self):
+        records = [article(f"ai-{i}", importance=99-i) for i in range(12)]
+        records += [article(f"low-{i}", domain=domain, importance=65)
+                    for i, domain in enumerate(REGISTERED_DOMAINS[1:])]
+        plan = build_weekly_plan(records)
+        self.assertEqual(set(plan["coverage"]["selected_domains"]), set(REGISTERED_DOMAINS))
+        self.assertTrue(all(g["representative"]["importance"] >= 70 for g in plan["shortlist"]["main"]))
+        self.assertEqual(len(plan["shortlist"]["signals"]), len(REGISTERED_DOMAINS) - 1)
+        self.assertEqual(sum(map(len, plan["shortlist"].values())), weekly_event_limit())
+
+    def test_ai_target_and_other_field_caps_apply_even_when_ai_ranks_last(self):
+        records = [article(f"ai-{i}", importance=70) for i in range(8)]
+        records += [article(f"field-{i}-{j}", domain=domain, importance=99)
+                    for i, domain in enumerate(REGISTERED_DOMAINS[1:]) for j in range(3)]
+        plan = build_weekly_plan(records)
+        counts = {field: row["main"] + row["signals"] for field, row in plan["domain_counts"].items()}
+        self.assertEqual(counts.pop("ai"), 4)
+        self.assertTrue(all(1 <= n <= 2 for n in counts.values()))
+
+    def test_new_registry_can_exceed_default_selection_and_candidate_budgets(self):
+        fields = [f"new_field_{i}" for i in range(26)]
+        records = [article(str(i), domain=field) for i, field in enumerate(fields)]
+        plan = build_weekly_plan(records, registered_domains=fields)
+        self.assertEqual(set(plan["coverage"]["selected_domains"]), set(fields))
+        self.assertEqual(len(plan["candidates"]), len(fields))
+        bounded = build_weekly_plan(records, registered_domains=fields, max_main=2, max_signals=1)
+        self.assertEqual([len(bounded["shortlist"][key]) for key in ("main", "signals")], [2, 1])
+        self.assertEqual(build_weekly_plan(records, max_candidates=0)["candidates"], [])
 
     def test_low_scoring_sparse_field_is_not_promoted_over_quality_floor(self):
         records = [article(f"ai-{index}", importance=99-index) for index in range(5)]
@@ -161,7 +191,7 @@ class WeeklyBalanceAndAuditTests(unittest.TestCase):
         original = deepcopy(records)
         plan = build_weekly_plan(records, max_candidates=100, max_main=100, max_signals=100)
         self.assertLessEqual(len(plan["candidates"]), 24)
-        self.assertLessEqual(sum(len(value) for value in plan["shortlist"].values()), 12)
+        self.assertLessEqual(sum(len(value) for value in plan["shortlist"].values()), weekly_event_limit())
         self.assertEqual(records, original)
         self.assertEqual(plan["candidates"][0]["representative"]["archive_url_en"], original[0]["archive_url_en"])
         json.dumps(plan, ensure_ascii=False)
@@ -185,7 +215,7 @@ class WeeklyBalanceAndAuditTests(unittest.TestCase):
                 build_weekly_plan([], start_utc=start, end_utc=end)
         empty = build_weekly_plan([])
         self.assertEqual(empty["shortlist"], {"main": [], "signals": []})
-        self.assertEqual(len(empty["domain_counts"]), 11)
+        self.assertEqual(len(empty["domain_counts"]), len(REGISTERED_DOMAINS))
 
 
 if __name__ == "__main__":

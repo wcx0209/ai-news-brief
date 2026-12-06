@@ -11,6 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from weekly_public import render_weekly_index, render_weekly_issue
+from weekly_editorial import REGISTERED_DOMAINS
 from weekly_seo import weekly_heading
 
 
@@ -373,6 +374,51 @@ class WeeklyPublicTests(unittest.TestCase):
         self.assertIn('href="#weekly-insights"', contents)
         self.assertIn('href="#weekly-main-events"', contents)
         self.assertIn('href="#weekly-signals"', contents)
+        self.assertIn('href="#weekly-fields"', contents)
+        self.assertNotIn("Coverage of fields with qualifying events", page)
+
+    def test_complete_edition_shows_all_fields_and_events(self):
+        payload = fixture()
+        payload["coverage"]["fields"] = [
+            {"domain": domain, "qualified_count": 6, "selected_count": 6 if domain == "ai" else 1}
+            for domain in REGISTERED_DOMAINS
+        ]
+        count = len(REGISTERED_DOMAINS)
+        for locale in ("en", "zh"):
+            event = payload[locale]["main_events"][0]
+            payload[locale]["main_events"] = [dict(event, title=f"Main {i}") for i in range(count)]
+            payload[locale]["early_signals"] = [dict(event, title=f"Signal {i}") for i in range(5)]
+            page = render_weekly_issue(payload, locale)
+            self.assertEqual(page.count('class="weekly-event"'), count + 5)
+            self.assertIn(f"{count}/{count}" if locale == "en" else f"其中 {count} 个领域入选", page)
+            self.assertNotIn("weekly-supplements", page)
+            for domain in REGISTERED_DOMAINS:
+                self.assertIn(f'href="/{locale}/archive/fields/{domain}/"', page)
+
+    def test_supplements_have_local_archive_links_and_leave_original_counts_intact(self):
+        payload = fixture()
+        payload["coverage"]["fields"].extend([
+            {"domain": "energy_storage", "domain_labels": {"en": "Energy", "zh": "能源"},
+             "qualified_count": 3, "selected_count": 0},
+            {"domain": "space_economy", "qualified_count": 0, "selected_count": 0},
+        ])
+        urls = {locale: f"https://polyemergence.com/{locale}/archive/2026/11/11/energy/" for locale in ("en", "zh")}
+        story = {"domain": "energy_storage", "canonical_urls": urls, "source": "A & B",
+                 "en": {"title": "Storage news"}, "zh": {"title": "储能新闻"}}
+        original = copy.deepcopy(payload)
+        for locale, other in (("en", "zh"), ("zh", "en")):
+            page = render_weekly_issue(payload, locale, [story, story])
+            self.assertIn('href="#weekly-supplements"', page)
+            self.assertIn("1/2" if locale == "en" else "其中 1 个领域入选", page)
+            self.assertLess(page.index('id="weekly-fields"'), page.index('id="weekly-supplements"'))
+            self.assertEqual(page.count(f'href="{urls[locale]}"'), 1)
+            self.assertIn(story[locale]["title"], page)
+            self.assertIn("A &amp; B", page)
+            for bad in (urls[other], "https://outside.example/news", urls[locale] + "?key=secret"):
+                item = dict(story, canonical_urls={locale: bad})
+                self.assertNotIn("weekly-supplements", render_weekly_issue(payload, locale, [item]))
+            self.assertNotIn("weekly-supplements", render_weekly_issue(payload, locale, [dict(story, domain="ai")]))
+        self.assertEqual(payload, original)
 
 
 if __name__ == "__main__":

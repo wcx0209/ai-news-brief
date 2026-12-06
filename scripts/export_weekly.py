@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from weekly_editorial import build_weekly_plan
 from weekly_public import COPY, SITE, render_weekly_index, render_weekly_issue
 from weekly_covers import render_weekly_cover
 from weekly_seo import weekly_cover_path, weekly_heading
@@ -226,6 +227,37 @@ def _atomic_write(path, content):
             temporary.unlink(missing_ok=True)
 
 
+def weekly_supplements(payload, articles):
+    """Link one qualifying public archive story per missed field, without revising the issue."""
+    missing = [f["domain"] for f in payload["coverage"]["fields"]
+               if f["qualified_count"] and not f["selected_count"]]
+    if not missing:
+        return []
+    ids = {row["id"] for row in payload["sources"]}
+    urls = {row["url"] for row in payload["sources"]}
+    candidates = []
+    for row in articles:
+        if row.get("domain") not in missing or row.get("id") in ids or row.get("url") in urls:
+            continue
+        links = row.get("canonical_urls") or {}
+        if not all(links.get(lang) and (row.get(lang) or {}).get("title") for lang in ("en", "zh")):
+            continue
+        try:
+            for lang in ("en", "zh"):
+                _source_url(links[lang], lang)
+        except ValueError:
+            continue
+        candidates.append(row)
+    if not candidates:
+        return []
+    plan = build_weekly_plan(candidates, start_utc=payload["period_start"], end_utc=payload["period_end"])
+    chosen = {}
+    for event in plan["shortlist"]["main"] + plan["shortlist"]["signals"]:
+        row = event["representative"]
+        chosen.setdefault(row["domain"], row)
+    return [chosen[key] for key in missing if key in chosen]
+
+
 def export_weeklies(output: Path, payloads: list[dict], *, allow_corrections=False) -> list[Path]:
     """Render everything before writing; retain previously published dated issues."""
     output = Path(output)
@@ -251,10 +283,13 @@ def export_weeklies(output: Path, payloads: list[dict], *, allow_corrections=Fal
         known[clean["id"]] = clean
     editions = [known[key] for key in sorted(known, reverse=True)]
     artifacts = {"data/weekly/index.json": _json(_manifest(editions)), "weekly-sitemap.xml": _sitemap(editions)}
+    archive = _target(output, "data/articles.json")
+    articles = json.loads(archive.read_text(encoding="utf-8")).get("items", []) if archive.is_file() else []
     for payload in editions:
+        supplements = weekly_supplements(payload, articles)
         artifacts[f'data/weekly/{payload["id"]}.json'] = _json(payload)
         for locale in ("en", "zh"):
-            page = render_weekly_issue(payload, locale)
+            page = render_weekly_issue(payload, locale, supplements=supplements)
             _check_page(page, locale, payload["id"])
             artifacts[f'{locale}/weekly/{payload["id"]}/index.html'] = page.encode("utf-8")
             artifacts[weekly_cover_path(payload["id"], locale).lstrip("/")] = render_weekly_cover(payload, locale)
