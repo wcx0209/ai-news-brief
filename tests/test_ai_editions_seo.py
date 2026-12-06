@@ -45,6 +45,13 @@ class DailyAiEditionsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             archive.render_sitemap(output, grouped)
+            daily = ElementTree.parse(output / "ai-daily-sitemap.xml")
+            daily_urls = [node.text for node in daily.findall(".//{*}loc")]
+            self.assertEqual(len(daily_urls), 6)
+            self.assertEqual(set(daily_urls), {
+                archive.SITE + archive.daily_brief_path(locale, day)
+                for day in (None, latest, old) for locale in ("en", "zh")
+            })
             locs = {node.text for node in ElementTree.parse(output / "archive-sitemap.xml").findall(".//{*}loc")}
             for locale, alternate in (("en", "zh"), ("zh", "en")):
                 archive.render_edition_directory(output, locale, editions)

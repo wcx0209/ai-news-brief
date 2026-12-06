@@ -778,6 +778,7 @@ footer p { margin: 0; color: var(--fog); }
 }
 
 /* One honest field guide, and an index of technology coverage rather than a mixed feed. */
+.fields > .tech-news-link { margin-inline-end: 20px; }
 .tech-news-link { display: inline-block; margin-bottom: 18px; color: #a93a13; font-size: 12px; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .fields [data-latest-weekly] { margin-inline-end: 20px; }
 .field-reading-guidance { margin: 0 0 18px; max-width: 900px; color: #68645c; }

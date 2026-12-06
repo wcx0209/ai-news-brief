@@ -27,16 +27,55 @@ class SearchIndexingTests(unittest.TestCase):
                 "en": {"title": "Example"}, "zh": {"title": "新闻"}
             }]}))
             for locale, suffix, url in (("en", "daily-ai-news", URL), ("zh", "ai-news-daily", ZH_URL)):
-                ld = json.dumps({"@type": "CollectionPage", "mainEntity": {"itemListElement": [
+                ld = json.dumps({"@type": "CollectionPage", "name": "Edition", "datePublished": "2026-11-27T14:00:00+08:00",
+                                 "url": f"{tracker.SITE}{locale}/{suffix}/2026-11-27/",
+                                 "mainEntity": {"itemListElement": [
                     {"position": 2, "url": "never-selected"}, {"position": 1, "url": url}]}})
                 put(f"{locale}/{suffix}/2026-11-27/index.html", f'<script type="application/ld+json">{ld}</script>')
                 put(f"{locale}/fields/ai/index.html", '<div id="lead-story" data-story-id="article"></div>')
                 put(f"{locale}/fields/empty/index.html", '<div id="lead-story" hidden data-story-id="old"></div>')
             found = tracker.discover(public, NOW)
-            self.assertEqual(set(found), {URL, ZH_URL})
-            for row in found.values():
+            editions = {f"{tracker.SITE}en/daily-ai-news/2026-11-27/", f"{tracker.SITE}zh/ai-news-daily/2026-11-27/"}
+            self.assertEqual(set(found), {URL, ZH_URL} | editions)
+            for url in editions:
+                self.assertEqual(found[url]["published_at"], NOW - timedelta(hours=25))
+                self.assertEqual(found[url]["cohorts"], ["ai-edition"])
+            for url in (URL, ZH_URL):
+                row = found[url]
                 self.assertEqual(row["published_at"], tracker.timestamp("2026-11-27T15:15:00Z"))
                 self.assertEqual(row["cohorts"], ["daily-ai:2026-11-27", "field:ai"])
+            rows = [dict(row, checkpoints={}) for row in found.values()]
+            report = tracker.report(rows, NOW, "google_measured")
+            self.assertEqual(report["url_count"], 2)
+            self.assertEqual(report["cohort_memberships"], 4)
+            self.assertEqual(report["rates_by_locale"]["all"]["24"]["upcoming"], 2)
+            daily = report["ai_editions"]
+            self.assertEqual(daily["url_count"], 2)
+            for locale in ("en", "zh"):
+                rates = daily["rates_by_locale"][locale]
+                self.assertEqual(rates["24"]["due"], 1)
+                self.assertEqual(rates["48"]["upcoming"], 1)
+                self.assertEqual(rates["72"]["upcoming"], 1)
+
+    def test_only_nonempty_published_editions_with_matching_url_are_measured(self):
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            (public / "data").mkdir()
+            (public / "data/articles.json").write_text(json.dumps({"items": [{
+                "id": "article", "canonical_urls": {"en": URL}, "en": {"title": "Story"},
+                "site_published_at": "2026-11-27T06:00:00Z"
+            }]}))
+            target = public / "en/daily-ai-news/2026-11-27/index.html"
+            target.parent.mkdir(parents=True)
+            edition = {"@type": "CollectionPage", "name": "Edition", "datePublished": NOW.isoformat(),
+                       "url": f"{tracker.SITE}en/daily-ai-news/2026-11-27/",
+                       "mainEntity": {"itemListElement": [{"position": 1, "url": URL}]}}
+            for change in ({"mainEntity": {"itemListElement": []}}, {"datePublished": None},
+                           {"datePublished": (NOW + timedelta(hours=1)).isoformat()}, {"url": URL}):
+                with self.subTest(change=change):
+                    ld = json.dumps({**edition, **change})
+                    target.write_text(f'<script type="application/ld+json">{ld}</script>')
+                    self.assertFalse(set(tracker.discover(public, NOW)) - {URL})
 
     def test_missed_windows_never_backfill_using_a_later_inspection(self):
         published = NOW - timedelta(hours=50)

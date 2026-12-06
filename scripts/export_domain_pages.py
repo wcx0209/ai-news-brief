@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+import ai_topics
 from editorial_insights import enrich_item, reading_guidance, article_reading_context
 from editorial_artwork import editorial_artwork_path, editorial_caption
 from source_catalog import load_seed_catalog
@@ -153,7 +154,7 @@ def hub_path(locale):
     return f"/{locale}/tech-news/"
 
 
-def ai_reading_links(public, locale, now):
+def published_ai_links(public, locale, now):
     """Read the published directory so the field links to an actual, nonempty edition."""
     en = locale == "en"
     directory = f"/{locale}/{'daily-ai-news' if en else 'ai-news-daily'}/"
@@ -173,12 +174,22 @@ def ai_reading_links(public, locale, now):
                 links.append((directory + match[1] + "/", label))
                 links.append((directory, "Browse daily editions" if en else "按日期看日报"))
                 break
+    return links
+
+
+def ai_reading_links(public, locale, now):
+    en = locale == "en"
+    links = published_ai_links(public, locale, now)
     for path, label in (
         (f"/{locale}/topics/models/", "AI model news" if en else "大模型新闻"),
         (f"/{locale}/archive/fields/ai/", "All AI stories" if en else "全部 AI 新闻归档"),
     ):
         if (public / path.lstrip("/") / "index.html").is_file():
             links.append((path, label))
+    for slug, name in ai_topics.NAMES.items():
+        path = f"/{locale}/topics/{slug}/"
+        if (public / path.lstrip("/") / "index.html").is_file():
+            links.append((path, name))
     if not links:
         return ""
     anchors = "".join(f'<a href="{href}">{label}</a>' for href, label in links)
@@ -748,7 +759,7 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     return "\n".join(line.rstrip() for line in page.split("\n"))
 
 
-def render_hub_page(shell, locale, domains, feed, sources, now):
+def render_hub_page(shell, locale, domains, feed, sources, now, ai_links=()):
     """A genuine field directory, not an unchosen mixed-domain news feed."""
     copy = HUB_COPY[locale]
     path = hub_path(locale)
@@ -783,9 +794,13 @@ def render_hub_page(shell, locale, domains, feed, sources, now):
         source_links = "".join(f'<li><a href="{esc(source_home(source[0]))}" target="_blank" rel="noopener noreferrer">{esc(source[1])}</a></li>' for source in selected_sources)
         source_markup = ('<p class="hub-source-label">' + ("Configured source examples" if locale == "en" else "已配置的信息源示例") + '</p><ul class="hub-source-list">' + source_links + '</ul>') if source_links else '<p class="hub-source-label">' + ("Source coverage is still being configured." if locale == "en" else "信息源仍在配置中。") + '</p>'
         empty_note = ('<p class="hub-field-empty">' + ("No qualifying stories in the current 48-hour window. Field coverage and source notes remain available." if locale == "en" else "当前 48 小时内暂无达标新闻，仍可查看领域覆盖范围与信息源。") + '</p>') if not count else ""
+        editions = ""
+        if domain["id"] == "ai" and ai_links:
+            links = " · ".join(f'<a href="{href}">{label}</a>' for href, label in ai_links)
+            editions = f'<p class="hub-field-actions">{links}</p>'
         cards.append(f'<article class="tech-news-card" data-domain="{esc(domain["id"])}"><div class="hub-field-heading"><h3><a href="{field_url}">{esc(field_copy["heading"])}</a></h3><span class="tech-news-count" data-field-count="{esc(domain["id"])}">{count_text}</span></div>'
                      f'<p>{esc(field_copy["intro"])}</p>' + (f'<p class="field-scope">{esc(field_copy["scope"])}</p>' if field_copy["scope"] else "")
-                     + empty_note + source_markup + f'<p class="hub-field-actions"><a href="{field_url}#brief">{"Read this field briefing" if locale == "en" else "进入领域简报"} →</a> · <a href="{field_url}#field-sources">{"Coverage and sources" if locale == "en" else "覆盖范围与信息源"}</a></p></article>')
+                     + empty_note + source_markup + editions + f'<p class="hub-field-actions"><a href="{field_url}#brief">{"Read this field briefing" if locale == "en" else "进入领域简报"} →</a> · <a href="{field_url}#field-sources">{"Coverage and sources" if locale == "en" else "覆盖范围与信息源"}</a></p></article>')
     resources = f'<nav class="tech-news-method" aria-label="{"Reading resources" if locale == "en" else "阅读资源"}"><a href="/{locale}/standards/">{"Editorial standards and verification limits" if locale == "en" else "编辑标准与核验边界"}</a><a href="/{locale}/archive/">{"Permanent archive" if locale == "en" else "永久历史归档"}</a><a href="/{locale}/#about">{"Selection method" if locale == "en" else "筛选方法"}</a></nav>'
     hub = f'<section id="tech-news-hub" class="tech-news-hub" aria-label="{esc(copy["heading"])}" data-counted-at="{now.isoformat().replace("+00:00", "Z")}"><p class="tech-news-intro">{esc(copy["intro"])}</p><p class="hub-count-note">{esc(count_note)}</p>{resources}<h2>{"Choose a technology field" if locale == "en" else "选择科技领域"}</h2><div id="tech-news-field-directory" class="tech-news-grid">{"".join(cards)}</div></section>'
     page, inserted = re.subn(r'(<section\b[^>]*\bid="fields"[^>]*>)', lambda m: hub + '\n' + m[0], page, count=1)
@@ -826,10 +841,17 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
         # Homes are also our field/hub templates. Remove yesterday's feature
         # from the shell before inserting this issue on the appropriate pages.
         shell = sync_latest_weekly_link(shell, locale, None)
-        home.write_text(sync_latest_weekly_link(shell, locale, weekly), encoding="utf-8")
+        shell = re.sub(r'<a data-ai-edition[^>]*>.*?</a>', "", shell, flags=re.S)
+        ai_links = published_ai_links(public, locale, now) if any(d["id"] == "ai" for d in domains) else []
+        homepage = sync_latest_weekly_link(shell, locale, weekly)
+        if ai_links:
+            href, label = ai_links[0]
+            link = f'<a data-ai-edition class="tech-news-link" href="{href}">{label} ↗</a>'
+            homepage = re.sub(r'(<section\b[^>]*\bid="fields"[^>]*>)', lambda m: m[0] + link, homepage, count=1)
+        home.write_text(homepage, encoding="utf-8")
         destination = public / hub_path(locale).lstrip("/") / "index.html"
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(render_hub_page(shell, locale, domains, feed, sources, now), encoding="utf-8")
+        destination.write_text(render_hub_page(shell, locale, domains, feed, sources, now, ai_links), encoding="utf-8")
         urls.append(SITE + hub_path(locale))
         for domain in domains:
             path = field_path(locale, domain["id"])

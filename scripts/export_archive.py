@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+import ai_topics
 from relevance_filter import passes_source_ai_filter
 from editorial_domains import categories, category_ids, category_labels, domains, infer_domain, match_category
 from editorial_insights import enrich_item, article_reading_context, evidence_type
@@ -1003,7 +1004,19 @@ def render_daily_brief(output, locale, day, items, older=None, newer=None):
     path.write_text(page_shell(locale, title, description, canonical, alternate, body, structured, indexable=bool(items)), encoding="utf-8")
 
 
-def render_edition_directory(output, locale, editions):
+def edition_links(locale, days):
+    dates = sorted(days, reverse=True)[:3]
+    if not dates:
+        return ""
+    label = "Daily AI news" if locale == "en" else "AI 新闻日报"
+    links = [f'<a href="{daily_brief_path(locale)}">{label}</a>']
+    for day in dates:
+        date_label = day.strftime("%b %-d, %Y" if locale == "en" else "%Y年%-m月%-d日")
+        links.append(f'<a href="{daily_brief_path(locale, day)}">{date_label}</a>')
+    return f'<nav class="archive-period-nav" aria-label="{label}">{"".join(links)}</nav>'
+
+
+def render_edition_directory(output, locale, editions, topics=None):
     other = "zh" if locale == "en" else "en"
     heading = "Daily AI News Archive" if locale == "en" else "AI 新闻日报归档"
     intro = ("Browse past daily AI briefings by date. Each edition includes the day's lead story, other headlines and original sources."
@@ -1020,6 +1033,8 @@ def render_edition_directory(output, locale, editions):
             f'<article class="archive-day-card"><div><time datetime="{day.isoformat()}">{day:%d}</time><span>{count}</span></div>'
             f'<ol>{headlines}</ol><a class="archive-day-link" href="{edition_path}">{label} →</a></article>')
         entries.append({"@type": "ListItem", "position": pos, "name": label, "url": SITE + edition_path})
+    topic_links = "".join(f'<a href="{topic_path(locale, slug)}">{name}</a>'
+                          for slug, name in ai_topics.NAMES.items() if slug in (topics or {}))
     sections = []
     for pos, (month, cards) in enumerate(months.items()):
         label = month.strftime("%B %Y" if locale == "en" else "%Y 年 %-m 月")
@@ -1027,7 +1042,7 @@ def render_edition_directory(output, locale, editions):
     canonical = SITE + daily_brief_path(locale)
     body = (f'<section class="archive-hero"><h1>{heading}</h1><p>{intro}</p></section>'
             f'<nav class="archive-period-nav"><a href="{field_path(locale, "ai")}">{"Latest AI news" if locale == "en" else "最新 AI 新闻"}</a>'
-            f'<a href="{archive_field_path(locale, "ai")}">{"Explore AI stories by topic" if locale == "en" else "按主题查找 AI 报道"}</a></nav>'
+            f'<a href="{archive_field_path(locale, "ai")}">{"Explore AI stories by topic" if locale == "en" else "按主题查找 AI 报道"}</a>{topic_links}</nav>'
             + "".join(sections))
     structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": heading, "description": intro,
                   "url": canonical, "inLanguage": COPY[locale]["lang"],
@@ -1222,7 +1237,7 @@ def render_indexes(output, locale, grouped):
     intro = "Choose a field. Follow a topic. Discover the stories behind the change." if locale == "en" else "先选一个领域，再顺着主题，找到变化的来路。"
     choose = "Choose your field" if locale == "en" else "从你关心的领域开始"
     by_date = "Browse by publication date" if locale == "en" else "按发布日期查找"
-    body = f'<section class="archive-hero archive-hero-root archive-explore-hero"><p class="section-index">{esc(c["title"])}</p><h1>{headline}</h1><p>{intro}</p></section><section aria-labelledby="choose-field"><div class="archive-explore-intro"><h2 id="choose-field">{choose}</h2><p>{len(records)} {esc(c["stories"])} · {len(DOMAIN_REGISTRY)} {"fields" if locale == "en" else "个领域"}</p></div><div class="archive-field-grid">{"".join(field_cards)}</div></section><details class="archive-date-browser"><summary>{by_date}</summary><section class="archive-months"><h2>{esc(c["months"])}</h2><div>{"".join(month_cards)}</div></section></details>'
+    body = f'<section class="archive-hero archive-hero-root archive-explore-hero"><p class="section-index">{esc(c["title"])}</p><h1>{headline}</h1><p>{intro}</p></section><section aria-labelledby="choose-field"><div class="archive-explore-intro"><h2 id="choose-field">{choose}</h2><p>{len(records)} {esc(c["stories"])} · {len(DOMAIN_REGISTRY)} {"fields" if locale == "en" else "个领域"}</p></div><div class="archive-field-grid">{"".join(field_cards)}</div></section>{edition_links(locale, ai_editions(grouped))}<details class="archive-date-browser"><summary>{by_date}</summary><section class="archive-months"><h2>{esc(c["months"])}</h2><div>{"".join(month_cards)}</div></section></details>'
     path = output / locale / "archive" / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page_shell(locale, f"{c['title']} | {c['brand']}", c["intro"], canonical, alternate, body), encoding="utf-8")
@@ -1258,8 +1273,12 @@ def render_archive_field(output, locale, domain, records):
     month_label = "Publication month" if locale == "en" else "发布月份"
     all_months = "All months" if locale == "en" else "全部月份"
     reset = "Clear filters" if locale == "en" else "清除筛选"
+    recent = ""
+    if domain == "ai":
+        days = {r["published"].astimezone(LOCAL_TZ).date() for r in edition_stories(ordered)}
+        recent = edition_links(locale, days)
     all_fields = "Choose another field" if locale == "en" else "选择其他领域"
-    body = f'''<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]['archive']}</p><h1>{esc(label)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/archive/">← {all_fields}</a><a href="{field_path(locale, domain)}">{'Latest coverage' if locale == 'en' else '最新简报'} →</a></nav><section class="archive-browser" data-archive-browser><form class="archive-controls" data-archive-filters action="{archive_field_path(locale, domain)}" method="get"><label>{search_label}<input type="search" name="q" placeholder="{search_label}" maxlength="160" autocomplete="off"></label><label>{month_label}<select name="month"><option value="">{all_months}</option>{options}</select></label><input type="hidden" name="tag" value=""><button type="submit">{'Search' if locale == 'en' else '搜索'}</button><button type="button" data-archive-reset>{reset}</button></form><nav class="archive-topic-links" aria-label="{'Explore recurring topics' if locale == 'en' else '探索已有主题'}">{chips}</nav><p class="archive-results-count" data-archive-count aria-live="polite" aria-atomic="true">{len(ordered)} {'stories' if locale == 'en' else '条历史报道'}</p><p class="archive-filter-note">{'Topics link related coverage, not verified causal connections.' if locale == 'en' else '主题关联用于发现相关报道，不代表已证实的因果关系。'}</p><div class="archive-explore-list">{"".join(cards)}</div><p data-archive-empty {'hidden' if ordered else ''}>{'No matching stories yet. Clear filters or choose another field.' if locale == 'en' else '暂无符合条件的报道，可清除筛选或选择其他领域。'}</p><button type="button" class="archive-load-more" data-archive-more hidden>{'Show more stories' if locale == 'en' else '查看更多报道'}</button></section>'''
+    body = f'''<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]['archive']}</p><h1>{esc(label)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/archive/">← {all_fields}</a><a href="{field_path(locale, domain)}">{'Latest coverage' if locale == 'en' else '最新简报'} →</a></nav>{recent}<section class="archive-browser" data-archive-browser><form class="archive-controls" data-archive-filters action="{archive_field_path(locale, domain)}" method="get"><label>{search_label}<input type="search" name="q" placeholder="{search_label}" maxlength="160" autocomplete="off"></label><label>{month_label}<select name="month"><option value="">{all_months}</option>{options}</select></label><input type="hidden" name="tag" value=""><button type="submit">{'Search' if locale == 'en' else '搜索'}</button><button type="button" data-archive-reset>{reset}</button></form><nav class="archive-topic-links" aria-label="{'Explore recurring topics' if locale == 'en' else '探索已有主题'}">{chips}</nav><p class="archive-results-count" data-archive-count aria-live="polite" aria-atomic="true">{len(ordered)} {'stories' if locale == 'en' else '条历史报道'}</p><p class="archive-filter-note">{'Topics link related coverage, not verified causal connections.' if locale == 'en' else '主题关联用于发现相关报道，不代表已证实的因果关系。'}</p><div class="archive-explore-list">{"".join(cards)}</div><p data-archive-empty {'hidden' if ordered else ''}>{'No matching stories yet. Clear filters or choose another field.' if locale == 'en' else '暂无符合条件的报道，可清除筛选或选择其他领域。'}</p><button type="button" class="archive-load-more" data-archive-more hidden>{'Show more stories' if locale == 'en' else '查看更多报道'}</button></section>'''
     structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": title, "description": description, "url": canonical, "inLanguage": COPY[locale]["lang"], "mainEntity": {"@type": "ItemList", "numberOfItems": len(ordered), "itemListElement": [{"@type": "ListItem", "position": index, "url": SITE + article_path(locale, item["published"].astimezone(LOCAL_TZ).date(), item), "name": clean_text(item[locale]["title"])} for index, item in enumerate(ordered, 1)]}}
     path = output / archive_field_path(locale, domain).lstrip("/") / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1294,7 +1313,7 @@ def render_rss(output, locale, grouped, limit=100):
     ET.ElementTree(root).write(output / f"feed-{locale}.xml", encoding="utf-8", xml_declaration=True)
 
 
-def render_sitemap(output, grouped):
+def render_sitemap(output, grouped, topics=None):
     namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
     xhtml = "http://www.w3.org/1999/xhtml"
     ET.register_namespace("", namespace)
@@ -1317,6 +1336,7 @@ def render_sitemap(output, grouped):
     editions = ai_editions(grouped)
     edition_dates = [(None, max(item["site_published"] for items in editions.values() for item in items))] if editions else []
     edition_dates.extend((day, max(item["site_published"] for item in editions[day])) for day in sorted(editions, reverse=True))
+    daily_map = ET.Element(f"{{{namespace}}}urlset")
     for day, lastmod in edition_dates:
         for current_locale in ("en", "zh"):
             node = ET.SubElement(root, f"{{{namespace}}}url")
@@ -1324,6 +1344,16 @@ def render_sitemap(output, grouped):
             ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
             for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
                 ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + daily_brief_path(locale, day)})
+            daily_map.append(node)
+    ET.ElementTree(daily_map).write(output / "ai-daily-sitemap.xml", encoding="utf-8", xml_declaration=True)
+    for slug, records in (topics or {}).items():
+        lastmod = max(record["site_published"] for record in records)
+        for current_locale in ("en", "zh"):
+            node = ET.SubElement(root, f"{{{namespace}}}url")
+            ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + topic_path(current_locale, slug)
+            ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
+            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
+                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + topic_path(locale, slug)})
     for day in sorted(grouped, reverse=True):
         for record in grouped[day]:
             for current_locale in ("en", "zh"):
@@ -1671,12 +1701,14 @@ def main():
     ordered_days = sorted(grouped, reverse=True)
     all_records = [record for day in ordered_days for record in grouped[day]]
     editions = ai_editions(grouped)
+    topics = ai_topics.collect(edition_stories(all_records))
     edition_days = sorted(editions)
     older = dict(zip(edition_days[1:], edition_days))
     newer = dict(zip(edition_days, edition_days[1:]))
     for locale in ("en", "zh"):
         render_indexes(output, locale, grouped)
-        render_edition_directory(output, locale, editions)
+        ai_topics.render(output, locale, topics, sys.modules[__name__])
+        render_edition_directory(output, locale, editions, topics)
         for day in ordered_days:
             render_daily(output, locale, day, grouped[day], ordered_days)
             render_daily_brief(output, locale, day, editions.get(day, []), older.get(day), newer.get(day))
@@ -1689,7 +1721,7 @@ def main():
             ])
         render_rss(output, locale, grouped)
     render_public_data(output, [record for day in ordered_days for record in grouped[day]])
-    render_sitemap(output, grouped)
+    render_sitemap(output, grouped, topics)
     render_news_sitemap(output, grouped)
     upgraded, withheld = refresh_retained_pages(output, all_records)
     print(f"Generated {len(grouped)} daily archives containing {sum(map(len, grouped.values()))} stories")

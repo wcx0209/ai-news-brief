@@ -1,4 +1,4 @@
-"""Measure the Google visibility of published PolyEmergence headlines, from cloud jobs."""
+"""Measure the Google visibility of PolyEmergence headlines and AI editions."""
 import argparse
 import json
 import os
@@ -59,12 +59,12 @@ class LeadReader(HTMLParser):
         reader.feed(path.read_text(encoding="utf-8"))
         return reader
 
-    def edition_lead(self):
+    def edition(self):
         for raw in self.structured:
             data = json.loads(raw)
             if data.get("@type") == "CollectionPage":
                 items = data["mainEntity"]["itemListElement"]
-                return next((e["url"] for e in items if e["position"] == 1), None)
+                return data, next((e["url"] for e in items if e["position"] == 1), None)
         raise ValueError("Daily edition has no CollectionPage metadata")
 
 
@@ -73,21 +73,30 @@ def discover(public, now):
     by_id = {item["id"]: item for item in articles}
     by_url = {url: item for item in articles for url in item["canonical_urls"].values()}
     found = []
+    result = {}
     today = now.astimezone(SINGAPORE).date()
     for locale, edition_dir in (("en", "daily-ai-news"), ("zh", "ai-news-daily")):
         for offset in range(8):
             day = (today - timedelta(days=offset)).isoformat()
             path = public / locale / edition_dir / day / "index.html"
             if path.exists():
-                url = LeadReader.read(path).edition_lead()
+                edition, url = LeadReader.read(path).edition()
                 if url:
                     found.append((locale, by_url[url], f"daily-ai:{day}"))
+                    canonical = f"{SITE}{locale}/{edition_dir}/{day}/"
+                    if edition.get("url") != canonical or not edition.get("datePublished"):
+                        continue
+                    # The lead can change after publication. Use the edition's first
+                    # publication time, not midnight, dateModified or the lead's age.
+                    published = timestamp(edition["datePublished"])
+                    if published <= now:
+                        result[canonical] = dict(url=canonical, locale=locale, published_at=published,
+                                                 title=edition["name"], cohorts=["ai-edition"])
         fields = public / locale / "fields"
         for page in sorted(fields.glob("*/index.html")):
             lead_id = LeadReader.read(page).lead_id
             if lead_id:
                 found.append((locale, by_id[lead_id], f"field:{page.parent.name}"))
-    result = {}
     for locale, article, cohort in found:
         url = article["canonical_urls"][locale]
         published = timestamp(article["site_published_at"])
@@ -278,7 +287,7 @@ def update_analytics(conn, cursor, rows, session, now):
     return failed
 
 
-def report(rows, now, mode):
+def cohort_report(rows, now):
     rates = {}
     details = []
     for row in rows:
@@ -295,9 +304,30 @@ def report(rows, now, mode):
             denominator = counts.get("indexed", 0) + counts.get("not_indexed", 0)
             counts["measured"] = denominator
             counts["index_rate"] = counts.get("indexed", 0) / denominator if denominator else None
-    return {"as_of_utc": now.isoformat(), "mode": mode, "scope": "Previous 35 days by site publication time",
-            "url_count": len(rows), "cohort_memberships": sum(len(r["cohorts"]) for r in rows),
+    return {"url_count": len(rows), "cohort_memberships": sum(len(r["cohorts"]) for r in rows),
             "rates_by_locale": rates, "urls": details}
+
+
+def report(rows, now, mode):
+    leads, editions = [], []
+    for row in rows:
+        if "ai-edition" in row["cohorts"]:
+            editions.append(row)
+        else:
+            leads.append(row)
+    return {"as_of_utc": now.isoformat(), "mode": mode, "scope": "Previous 35 days by site publication time",
+            **cohort_report(leads, now), "ai_editions": cohort_report(editions, now)}
+
+
+def summary_table(label, group):
+    lines = [f"## {label} ({group['url_count']} URLs)", "",
+             "|Locale|Checkpoint|Indexed|Measured|Missed|Rate|", "|---|---:|---:|---:|---:|---:|"]
+    for locale, by_hour in group["rates_by_locale"].items():
+        for hour, counts in by_hour.items():
+            rate = counts["index_rate"]
+            percent = f"{rate:.0%}" if rate is not None else "—"
+            lines.append(f"|{locale}|{hour}h|{counts.get('indexed', 0)}|{counts['measured']}|{counts.get('missed', 0)}|{percent}|")
+    return lines
 
 
 def store_report(conn, cursor, rows, output, mode):
@@ -311,12 +341,7 @@ def store_report(conn, cursor, rows, output, mode):
     output.mkdir(parents=True, exist_ok=True)
     (output / "report.json").write_text(encoded, encoding="utf-8")
     lines = ["# Search visibility", "", f"{data['as_of_utc']} · {data['mode']} · {len(rows)} canonical URLs",
-             "", "|Locale|Checkpoint|Indexed|Measured|Missed|Rate|", "|---|---:|---:|---:|---:|---:|"]
-    for locale, by_hour in data["rates_by_locale"].items():
-        for hour, counts in by_hour.items():
-            rate = counts["index_rate"]
-            percent = f"{rate:.0%}" if rate is not None else "—"
-            lines.append(f"|{locale}|{hour}h|{counts.get('indexed', 0)}|{counts['measured']}|{counts.get('missed', 0)}|{percent}|")
+             "", *summary_table("Lead articles", data), "", *summary_table("Daily AI editions", data["ai_editions"])]
     (output / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
