@@ -142,7 +142,7 @@ class WeeklyPublicTests(unittest.TestCase):
         reader = Elements()
         reader.feed(page)
         self.assertFalse(any(any(key.startswith("on") for key in attrs) for _, attrs in reader.elements))
-        self.assertTrue(all(attrs.get("type") == "application/ld+json" or attrs.get("src") == "/analytics.js?v=2" for tag, attrs in reader.elements if tag == "script"))
+        self.assertTrue(all(attrs.get("type") == "application/ld+json" or attrs.get("src") == "/analytics.js?v=4" for tag, attrs in reader.elements if tag == "script"))
 
     def test_private_credentialed_or_non_http_links_are_not_rendered_or_cited(self):
         for unsafe in ("javascript:alert(1)", "data:text/html,x", "file:///tmp/private", "https://user:secret@example.org/x", "http://127.0.0.1/x", "https://[::1]/x", "http://169.254.169.254/x", "http://10.0.0.1/x", "http://localhost/x"):
@@ -175,6 +175,15 @@ class WeeklyPublicTests(unittest.TestCase):
             self.assertIn(warning, page)
             self.assertNotIn(note, page)
 
+    def test_discovery_links_match_the_issue_and_language(self):
+        for lang in ("en", "zh"):
+            issue = fixture()
+            page = render_weekly_issue(issue, lang)
+            self.assertIn(f'href="/weekly-{lang}.xml"', page)
+            self.assertIn(f'href="/data/weekly/{issue["id"]}.json"', page)
+            self.assertEqual(schema(page)["publisher"]["@id"], "https://polyemergence.com/#organization")
+            self.assertIn('href="/data/weekly/index.json"', render_weekly_index([issue], lang))
+
     def test_issue_is_readable_without_app_javascript_or_remote_images_fonts_and_css(self):
         page = render_weekly_issue(fixture(), "en")
         reader = Elements()
@@ -184,7 +193,7 @@ class WeeklyPublicTests(unittest.TestCase):
         self.assertEqual([attrs.get("href") for tag, attrs in reader.elements if tag == "link" and attrs.get("rel") == "stylesheet"], ["/weekly.css?v=3"])
         self.assertFalse(any(tag in {"iframe", "form", "video", "audio", "style"} for tag, _ in reader.elements))
         scripts = [attrs for tag, attrs in reader.elements if tag == "script"]
-        local_analytics = [attrs for attrs in scripts if attrs.get("src") == "/analytics.js?v=2"]
+        local_analytics = [attrs for attrs in scripts if attrs.get("src") == "/analytics.js?v=4"]
         self.assertEqual(len(local_analytics), 1)
         self.assertIn("defer", local_analytics[0])
         self.assertFalse(any(attrs.get("src", "").startswith("http") for attrs in scripts))
@@ -223,7 +232,7 @@ class WeeklyPublicTests(unittest.TestCase):
             reader = Elements()
             reader.feed(page)
             scripts = [attrs for tag, attrs in reader.elements if tag == "script"]
-            self.assertEqual(sum(attrs.get("src") == "/analytics.js?v=2" and "defer" in attrs for attrs in scripts), 1)
+            self.assertEqual(sum(attrs.get("src") == "/analytics.js?v=4" and "defer" in attrs for attrs in scripts), 1)
             self.assertEqual(sum(attrs.get("type") == "application/ld+json" for attrs in scripts), 1)
             self.assertEqual(len(scripts), 2)
 

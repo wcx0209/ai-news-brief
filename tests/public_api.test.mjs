@@ -26,3 +26,26 @@ test("permanent archive search retains below-threshold historical items", () => 
   assert.equal(result.length, 1);
   assert.equal(result[0].id, "historic");
 });
+
+test("API and MCP distinguish original dates, first discovery and summary publication", async () => {
+  const row = { id: "example", en: { title: "Storage report", summary: "Brief" }, source: "Desk",
+    source_published_at: "2026-11-02T00:00:00Z", site_published_at: "2026-11-03T00:00:00Z",
+    url: "https://example.org/primary", canonical_urls: { en: "https://polyemergence.com/en/archive/2026/11/02/example/" } };
+  assert.equal(api.publicArticle({ ...row, date_basis: "first_seen" }).source_published_at, null);
+  const lib = "data:text/javascript;base64," + Buffer.from(code).toString("base64");
+  const source = (await readFile(new URL("../functions/mcp.js", import.meta.url), "utf8")).replace("./_lib/public-data.js", lib);
+  const mcp = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+  const env = { ASSETS: { fetch: async () => Response.json({items: [row]}) } };
+  for (const name of ["search", "fetch"]) {
+    const request = new Request("https://polyemergence.com/mcp", {method: "POST", body: JSON.stringify({
+      id: 1, jsonrpc: "2.0", method: "tools/call", params: { name, arguments: name === "search" ? {query:"storage"} : {id:row.id} }
+    })});
+    const response = await mcp.onRequestPost({env, request});
+    const data = (await response.json()).result.structuredContent;
+    const item = name === "search" ? data.results[0] : data;
+    assert.equal(item.url, row.canonical_urls.en);
+    assert.equal(item.metadata.source_url, row.url);
+    assert.equal(item.metadata.site_published_at, row.site_published_at);
+    assert.equal(item.metadata.source_published_at, row.source_published_at);
+  }
+});

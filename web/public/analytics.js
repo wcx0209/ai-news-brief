@@ -15,6 +15,30 @@
         : /^\/(?:en|zh)\/archive\//.test(path)
           ? "archive"
           : "other";
+  if (/^\/(en|zh)\/fields\//.test(path)) pageKind = "field";
+  if (/^\/(en|zh)\/tech-news\//.test(path)) pageKind = "tech_news";
+  if (/^\/(en|zh)\/weekly\//.test(path)) pageKind = "weekly";
+
+  // Attribute identifiable visits, never treat them as verified citations.
+  function aiProvider(host) {
+    host = host.toLowerCase().replace(/^www\./, "");
+    const providers = new Map([
+      ["chatgpt.com", "chatgpt"], ["chat.openai.com", "chatgpt"],
+      ["perplexity.ai", "perplexity"], ["claude.ai", "claude"],
+      ["gemini.google.com", "gemini"], ["copilot.microsoft.com", "copilot"],
+      ["grok.com", "grok"], ["chat.deepseek.com", "deepseek"], ["doubao.com", "doubao"]
+    ]);
+    return providers.get(host);
+  }
+  var referringHost = "";
+  try { referringHost = new URL(document.referrer).hostname; } catch (_) {}
+  var aiSource = aiProvider(referringHost);
+  var aiMethod = "referrer";
+  if (!referringHost || document.referrer === window.location.origin + "/") {
+    var campaign = new URL(window.location.href).searchParams.get("utm_source") || "";
+    aiSource = aiProvider(campaign);
+    aiMethod = "utm";
+  }
   var meaningfulEngagementSent = false;
 
   window.dataLayer = window.dataLayer || [];
@@ -30,6 +54,7 @@
         url.searchParams.delete("q");
         url.searchParams.delete("tag");
       }
+      if (aiProvider(url.hostname)) return url.origin + "/";
       return url.href;
     } catch (_) { return ""; }
   }
@@ -76,6 +101,7 @@
     return interaction && interaction.dataset.articleId || articleId || "";
   }
 
+  if (path !== "/" && aiSource) track("ai_referral", { ai_source: aiSource, attribution_method: aiMethod });
   if (articleId) track("article_view");
 
   var visibleSeconds = 0;

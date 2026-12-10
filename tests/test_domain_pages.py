@@ -139,6 +139,46 @@ class DomainPagesTests(unittest.TestCase):
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', result, re.S)[1])["@graph"]
         self.assertEqual(graph[-1]["itemListElement"][0]["name"], title)
 
+    def test_agent_directory_matches_registry_in_both_languages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            registry = json.loads((ROOT / "web/public/data/editorial-domains.json").read_text())
+            pages.export_agent_directory(out, registry["domains"])
+            text = (out / "llms.txt").read_text()
+            for lang in ("en", "zh"):
+                for field in registry["domains"]:
+                    self.assertIn(pages.SITE + pages.field_path(lang, field["id"]), text)
+                self.assertIn(f"/weekly-{lang}.xml", text)
+            self.assertIn("source_published_at", text)
+
+    def test_summary_graph_keeps_original_credit_and_date_separate_from_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder)
+            for locale in ("en", "zh"):
+                item = self.item(source="Research & Data", site_published_at=self.now.isoformat())
+                path = f"/{locale}/archive/2026/11/12/current/"
+                archive = public / path.lstrip("/") / "index.html"
+                archive.parent.mkdir(parents=True)
+                archive.write_text("Published")
+                corpus = {"current": {"canonical_urls": {locale: pages.SITE + path}}}
+                result = self.render([item], public, locale, corpus)
+                graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', result, re.S)[1])["@graph"]
+                brief = graph[-1]["itemListElement"][0]["item"]
+                self.assertEqual(brief["publisher"]["@id"], pages.SITE + "/#organization")
+                self.assertEqual(brief["url"], pages.SITE + path)
+                self.assertEqual(brief["abstract"], item[locale]["summary"])
+                self.assertIn(pages.esc(brief["abstract"]), result)
+                self.assertNotIn("datePublished", brief)
+                self.assertEqual(brief["isBasedOn"], {"@type": "CreativeWork", "url": item["url"],
+                                 "datePublished": "2026-11-12T11:00:00Z", "creditText": "Research & Data"})
+                self.assertIn("Research &amp; Data", result)
+                self.assertIn('1 selected story' if locale == "en" else '已精选 1 条', result)
+                without_date = self.item(source_published_at=None, published_at=self.now.isoformat())
+                fallback = pages.brief_list_item(without_date, 1, locale, {}, public)
+                self.assertNotIn("datePublished", fallback["item"]["isBasedOn"])
+                self.assertNotIn("url", fallback["item"])
+                self.assertEqual(fallback["url"], without_date["url"])
+
     def test_canonical_language_links_and_archive_target_exist(self):
         item = self.item()
         canonical = "https://polyemergence.com/en/archive/2026/11/12/current/"
@@ -535,6 +575,9 @@ class DomainPagesTests(unittest.TestCase):
                 graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', result, re.S)[1])["@graph"]
                 self.assertEqual(graph[-1]["numberOfItems"], 2)
                 self.assertEqual([item["url"] for item in graph[-1]["itemListElement"]], [pages.SITE + pages.field_path(locale, domain["id"]) for domain in self.domains])
+                for entry in graph[-1]["itemListElement"]:
+                    self.assertEqual(entry["item"]["@id"], entry["url"] + "#page")
+                    self.assertIn(pages.esc(entry["item"]["description"]), result)
                 self.assertNotIn('NewsArticle', result)
 
     def test_hub_empty_future_registry_and_untrusted_copy_remain_useful_and_escaped(self):

@@ -809,7 +809,7 @@ def page_shell(locale, title, description, canonical, alternate, body, structure
     return f'''<!doctype html>
 <html lang="{c['lang']}" data-locale="{locale}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script defer src="/analytics.js?v=3"></script><script defer src="/share.js?v=20261109-1"></script><title>{esc(title)}</title>
+<script defer src="/analytics.js?v=4"></script><script defer src="/share.js?v=20261109-1"></script><title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}"><meta name="robots" content="{'index,follow,max-snippet:-1,max-image-preview:large' if indexable else 'noindex,follow'}">
 <link rel="canonical" href="{esc(canonical)}"><link rel="alternate" hreflang="{c['lang']}" href="{esc(canonical)}">
 <link rel="alternate" hreflang="{COPY[other]['lang']}" href="{esc(alternate)}"><link rel="alternate" hreflang="x-default" href="{esc(canonical if locale == 'en' else alternate)}">
@@ -1109,6 +1109,21 @@ def ai_search_description(summary, title):
     return summary[:last_end] if last_end else title
 
 
+def source_citation(record):
+    """Describe the cited work separately from the bilingual brief about it."""
+    url = safe_url(record.get("url"))
+    if url == "#":
+        return {}
+    work = {"@type": "CreativeWork", "url": url}
+    source = clean_text(record.get("source") or "")
+    if source and source not in {"Unknown source", "Original source"} and not is_trending(record):
+        work["publisher"] = {"@type": "Organization", "name": source}
+    published = record.get("source_published")
+    if published and not is_trending(record) and record.get("date_basis") not in {"first_seen", "archive_date"}:
+        work["datePublished"] = published.isoformat()
+    return {"isBasedOn": url, "citation": work}
+
+
 def render_article(output, locale, record, records=None):
     record = language_safe_record(record)
     c = COPY[locale]
@@ -1129,7 +1144,11 @@ def render_article(output, locale, record, records=None):
     daily_link = f'<a href="{daily_brief_path(locale, day)}">{esc(SEO_COPY[locale]["daily"])}</a>' if domain == "ai" and not is_trending(record) else ""
     archive_label = "Historical brief" if locale == "en" else "历史简报"
     legacy_note = ('This page is retained as a historical record and is not part of the current curated selection.' if locale == 'en' else '此页作为历史记录保留，不属于当前精选内容。') if record.get("legacy_only") else ""
-    note = f'<p class="archive-history-note">{archive_label} · {day.isoformat()}{" · " + esc(legacy_note) if legacy_note else ""}</p>'
+    site_time = record["site_published"].astimezone(LOCAL_TZ)
+    byline = "PolyEmergence summary" if locale == "en" else "PolyEmergence 摘要"
+    note = (f'<p class="archive-history-note">{archive_label} · {byline} · '
+            f'<time datetime="{site_time.isoformat()}">{site_time:%Y-%m-%d %H:%M} SGT</time>'
+            f'{" · " + esc(legacy_note) if legacy_note else ""}</p>')
     back = archive_field_path(locale, domain) if record.get("legacy_only") else archive_path(locale, day)
     body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a><a href="{archive_field_path(locale, domain)}">{esc(field_label)}</a>{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True)}</section>{continue_reading_html(record, records or [], locale)}'''
     if domain == "ai":
@@ -1142,16 +1161,17 @@ def render_article(output, locale, record, records=None):
         "@context": "https://schema.org", "@type": "NewsArticle", "headline": title,
         "description": description,
         **({"image": [schema_image]} if schema_image != "#" else {}),
-        "datePublished": record["site_published"].astimezone(LOCAL_TZ).isoformat(),
-        "dateModified": record["site_published"].astimezone(LOCAL_TZ).isoformat(), "inLanguage": c["lang"],
+        "@id": canonical + "#" + anchor_for(record),
+        "datePublished": site_time.isoformat(),
+        "dateModified": site_time.isoformat(), "inLanguage": c["lang"],
         "articleSection": CATEGORY_LABELS[locale][record["category"]],
         "about": {"@type": "Thing", "name": field_label, "url": SITE + field_path(locale, domain)},
         "keywords": record["tags"],
         "mainEntityOfPage": canonical, "url": canonical,
         "author": {"@type": "Organization", "name": "Polyemergence Editorial Desk", "url": SITE + f"/{locale}/standards/"},
-        "publisher": {"@type": "NewsMediaOrganization", "name": c["brand"], "url": SITE, "logo": {"@type": "ImageObject", "url": SITE + "/assets/mark.svg"}, "publishingPrinciples": SITE + f"/{locale}/standards/", "correctionsPolicy": SITE + f"/{locale}/corrections/"},
+        "publisher": {"@type": "NewsMediaOrganization", "@id": SITE + "/#organization", "name": "PolyEmergence", "url": SITE, "logo": {"@type": "ImageObject", "url": SITE + "/assets/mark.svg"}, "publishingPrinciples": SITE + f"/{locale}/standards/", "correctionsPolicy": SITE + f"/{locale}/corrections/"},
         "isAccessibleForFree": True,
-        "isBasedOn": record["url"],
+        **source_citation(record),
     }
     path = output / article_path(locale, day, record).lstrip("/") / "index.html"
     path.parent.mkdir(parents=True, exist_ok=True)

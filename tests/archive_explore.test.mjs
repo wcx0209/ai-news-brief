@@ -199,3 +199,24 @@ test("analytics never sends raw archive query or tag in custom events or page-lo
   assert.ok(calls.some(call => call[0] === "event" && call[1] === "archive_filter" && call[2].result_count === 3));
   assert.ok(calls.some(call => call[0] === "event" && call[1] === "related_article_click" && call[2].related_article_id === "article-one"));
 });
+
+test("AI referrals use known hosts or tagged direct landings, not lookalikes or private chat URLs", () => {
+  function events(referrer, query = "") {
+    const calls = [];
+    const document = { documentElement: {dataset: {}, lang:"zh-Hans"}, referrer,
+      createElement: () => ({}), head: {appendChild() {}}, addEventListener() {} };
+    const window = {location: new URL("https://polyemergence.com/zh/weekly/" + query),
+      gtag: (...args) => calls.push(args), setInterval() {}, addEventListener() {}};
+    vm.runInContext(analytics, vm.createContext({document, window, URL, Date}));
+    assert.doesNotMatch(JSON.stringify(calls), /private-thread/);
+    return calls.filter(call => call[1] === "ai_referral").map(call => call[2]);
+  }
+  const referral = events("https://chatgpt.com/c/private-thread?prompt=private-thread");
+  assert.equal(referral.length, 1);
+  assert.equal(referral[0].ai_source, "chatgpt");
+  assert.equal(referral[0].page_kind, "weekly");
+  assert.equal(events("", "?utm_source=perplexity.ai")[0].attribution_method, "utm");
+  assert.equal(events("https://chatgpt.com.evil.example/").length, 0);
+  assert.equal(events("https://polyemergence.com/zh/", "?utm_source=chatgpt.com").length, 0);
+  assert.equal(events("https://www.google.com/search").length, 0);
+});

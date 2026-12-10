@@ -34,6 +34,32 @@ def structured_data(page):
 
 
 class ArchiveDomainTests(unittest.TestCase):
+    def test_cited_source_and_bilingual_brief_have_distinct_publishers_and_dates(self):
+        record = fixture("cite", "ai", "Research results")
+        record["site_published"] = archive.parse_datetime("2026-11-13T03:00:00Z")
+        with tempfile.TemporaryDirectory() as temp:
+            for locale in ("en", "zh"):
+                archive.render_article(Path(temp), locale, record)
+                page = (Path(temp) / locale / "archive/2026/11/12/cite/index.html").read_text()
+                data = structured_data(page)
+                self.assertEqual(data["publisher"]["@id"], archive.SITE + "/#organization")
+                self.assertEqual(data["@id"], data["url"] + "#news-cite")
+                self.assertIn('id="news-cite"', page)
+                self.assertEqual(data["datePublished"], "2026-11-13T11:00:00+08:00")
+                self.assertIn('<time datetime="2026-11-13T11:00:00+08:00">2026-11-13 11:00 SGT</time>', page)
+                self.assertEqual(data["citation"]["publisher"]["name"], record["source"])
+                self.assertEqual(data["citation"]["url"], data["isBasedOn"])
+                self.assertEqual(data["citation"]["datePublished"], record["source_published"].isoformat())
+                self.assertIn('2026-11-12 09:00 SGT</time>', page)
+
+    def test_source_citations_never_relabel_archive_dates_or_ranking_times(self):
+        record = fixture("date", "ai", "A paper")
+        for change in ({"date_basis": "first_seen"}, {"date_basis": "archive_date"},
+                       {"source": "GitHub Trending"}, {"source_published": None}):
+            self.assertNotIn("datePublished", archive.source_citation({**record, **change})["citation"])
+        self.assertNotIn("publisher", archive.source_citation({**record, "source": "GitHub Trending"})["citation"])
+        self.assertEqual(archive.source_citation({**record, "url": "javascript:bad()"}), {})
+
     def test_live_feed_links_only_to_included_ai_articles_and_preserves_feed_timestamp(self):
         urls = {lang: f"https://polyemergence.com/{lang}/archive/2026/11/12/story/" for lang in ("en", "zh")}
         feed = {"generated_at": "unchanged", "items": [{"id": "story", "domain": "ai"}, {"id": "excluded", "canonical_urls": urls}]}

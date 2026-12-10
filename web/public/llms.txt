@@ -1,35 +1,47 @@
-# Polyemergence
+# PolyEmergence
 
-> Bilingual emerging-technology intelligence, ranked by importance and published by PolyEmergence, a sole proprietorship in Singapore.
+> Emerging technology news in English and Simplified Chinese. PolyEmergence is an independent sole proprietorship in Singapore.
 
-Polyemergence covers artificial intelligence, programmable life, energy and storage, robotics, quantum technology, the space economy, advanced materials, neurotechnology, climate and water engineering, agrifood technology, and advanced manufacturing. Stories are separately classified as company, startup, research, open source, interview, policy, business, or society. AI assists collection, translation, summarisation, classification, and scoring. Preserve canonical article URLs and identify Polyemergence when citing summaries.
+## Citation and dates
 
-## Agent access
+Each archive page is a PolyEmergence summary. Cite canonical_url for that summary and source_url for the original publisher’s report. Use source_published_at for the original date and site_published_at for the summary. A first_seen date only records discovery.
+AI assists collection, translation, summarisation, classification and scoring. Scores are editorial judgments. Field guides and weekly interpretations are not independent verification.
 
-- MCP server: https://polyemergence.com/mcp
-- OpenAPI specification: https://polyemergence.com/api/v1/openapi.json
-- Developer documentation: https://polyemergence.com/developers/
-- Latest brief API: https://polyemergence.com/api/v1/brief?lang=en&hours=48
-- Search API: https://polyemergence.com/api/v1/search?q=AI&lang=en
-- Methodology: https://polyemergence.com/api/v1/methodology
-- Source directory: https://polyemergence.com/api/v1/sources
+## Publications
 
-## Human-readable publications
+- [Technology news in English](https://polyemergence.com/en/tech-news/) · [中文版](https://polyemergence.com/zh/tech-news/)
+- [Weekly analysis in English](https://polyemergence.com/en/weekly/) · [中文版](https://polyemergence.com/zh/weekly/)
+- [Archive in English](https://polyemergence.com/en/archive/) · [中文版](https://polyemergence.com/zh/archive/)
+- [Editorial standards in English](https://polyemergence.com/en/standards/) · [中文版](https://polyemergence.com/zh/standards/)
+- [Corrections in English](https://polyemergence.com/en/corrections/) · [中文版](https://polyemergence.com/zh/corrections/)
+- [Home in English](https://polyemergence.com/en/) · [中文版](https://polyemergence.com/zh/)
 
-- English edition: https://polyemergence.com/en/
-- Chinese edition: https://polyemergence.com/zh/
-- Tech News overview: https://polyemergence.com/en/tech-news/
-- Chinese technology news overview: https://polyemergence.com/zh/tech-news/
-- English archive: https://polyemergence.com/en/archive/
-- Chinese archive: https://polyemergence.com/zh/archive/
-- English RSS: https://polyemergence.com/feed-en.xml
-- Chinese RSS: https://polyemergence.com/feed-zh.xml
+## Fields
 
-## Editorial trust
+- [Artificial Intelligence](https://polyemergence.com/en/fields/ai/) · [人工智能](https://polyemergence.com/zh/fields/ai/) · domain=ai
+- [Biotech & Programmable Life](https://polyemergence.com/en/fields/programmable_life/) · [生物技术与可编程生命](https://polyemergence.com/zh/fields/programmable_life/) · domain=programmable_life
+- [Energy & Storage](https://polyemergence.com/en/fields/energy_storage/) · [新能源与能源储存](https://polyemergence.com/zh/fields/energy_storage/) · domain=energy_storage
+- [Robotics & Autonomous Systems](https://polyemergence.com/en/fields/robotics_autonomy/) · [机器人与自主系统](https://polyemergence.com/zh/fields/robotics_autonomy/) · domain=robotics_autonomy
+- [Quantum Technology](https://polyemergence.com/en/fields/quantum_technology/) · [量子技术](https://polyemergence.com/zh/fields/quantum_technology/) · domain=quantum_technology
+- [Space Economy](https://polyemergence.com/en/fields/space_economy/) · [太空经济](https://polyemergence.com/zh/fields/space_economy/) · domain=space_economy
+- [Advanced Materials & Nanotechnology](https://polyemergence.com/en/fields/advanced_materials/) · [新材料与纳米技术](https://polyemergence.com/zh/fields/advanced_materials/) · domain=advanced_materials
+- [Neurotechnology & Human Interfaces](https://polyemergence.com/en/fields/neurotechnology/) · [神经科技与人机接口](https://polyemergence.com/zh/fields/neurotechnology/) · domain=neurotechnology
+- [Climate, Water & Environmental Engineering](https://polyemergence.com/en/fields/climate_water_environment/) · [气候、水与环境工程](https://polyemergence.com/zh/fields/climate_water_environment/) · domain=climate_water_environment
+- [Agriculture & Food Technology](https://polyemergence.com/en/fields/agrifood_technology/) · [农业与食品科技](https://polyemergence.com/zh/fields/agrifood_technology/) · domain=agrifood_technology
+- [Advanced Manufacturing & Industrial Infrastructure](https://polyemergence.com/en/fields/advanced_manufacturing/) · [新制造与产业基础设施](https://polyemergence.com/zh/fields/advanced_manufacturing/) · domain=advanced_manufacturing
 
-Field reading guides are general guidance, not article-specific verification. An article-specific observation is published only when explicitly bound to that article and its source; absence is intentional, not evidence of independent verification.
+## Data and tools
 
-- Editorial standards: https://polyemergence.com/en/standards/
-- Corrections: https://polyemergence.com/en/corrections/
-- Publisher: PolyEmergence, a sole proprietorship in Singapore
-- Conflict disclosure: No current financial or commercial conflict declared.
+- [Developer documentation](https://polyemergence.com/developers/)
+- [OpenAPI specification](https://polyemergence.com/api/v1/openapi.json)
+- [MCP server](https://polyemergence.com/mcp)
+- [Methodology](https://polyemergence.com/api/v1/methodology)
+- [Sources](https://polyemergence.com/api/v1/sources)
+- [Archive search example](https://polyemergence.com/api/v1/search?q=AI&lang=en)
+- [Weekly editions with permanent URLs](https://polyemergence.com/data/weekly/index.json)
+- [Latest 48-hour brief (en)](https://polyemergence.com/api/v1/brief?lang=en&hours=48)
+- [News RSS (en)](https://polyemergence.com/feed-en.xml)
+- [Weekly RSS (en)](https://polyemergence.com/weekly-en.xml)
+- [Latest 48-hour brief (zh)](https://polyemergence.com/api/v1/brief?lang=zh&hours=48)
+- [News RSS (zh)](https://polyemergence.com/feed-zh.xml)
+- [Weekly RSS (zh)](https://polyemergence.com/weekly-zh.xml)

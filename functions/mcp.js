@@ -99,7 +99,11 @@ async function callTool(name, args, env, request) {
     const results = items.map((item) => ({
       id: item.id, title: item.title, url: item.canonical_url,
       text: item.summary,
-      metadata: { source: item.source, domain: item.domain, category: item.category, importance: item.importance, published_at: item.published_at },
+      metadata: {
+        source: item.source, source_url: item.source_url, domain: item.domain, category: item.category,
+        importance: item.importance, published_at: item.published_at, source_published_at: item.source_published_at,
+        site_published_at: item.site_published_at, date_basis: item.date_basis, language: item.language,
+      },
     }));
     return toolResult({ results });
   }
@@ -113,6 +117,7 @@ async function callTool(name, args, env, request) {
         summary: item.summary, source: item.source, source_url: item.source_url,
         domain: item.domain, category: item.category, importance: item.importance, scores: item.scores,
         published_at: item.published_at, source_published_at: item.source_published_at,
+        site_published_at: item.site_published_at, date_basis: item.date_basis,
         tags: item.tags, language: item.language,
       },
     });
@@ -164,7 +169,7 @@ export async function onRequestPost({ env, request }) {
     const protocolVersion = PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0];
     return rpcResult(id, {
       protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER,
-      instructions: "Use search for discovery, fetch for a citation-ready article, and get_daily_brief for the latest ranked emerging-technology intelligence. Preserve canonical URLs when citing Polyemergence.",
+      instructions: "Use search for discovery, fetch for a citation-ready article, and get_daily_brief for the latest ranked emerging-technology intelligence. Cite the canonical URL for a PolyEmergence summary and source_url for the original. Only source_published_at dates the original. A first_seen date is discovery, not publication.",
     });
   }
   if (method === "tools/list") return rpcResult(id, { tools: TOOLS });

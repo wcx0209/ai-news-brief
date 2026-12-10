@@ -344,6 +344,26 @@ def news_text(item, locale):
     return clean_text(text.get("title") or item.get("title")), clean_text(text.get("summary") or text.get("full_summary"))
 
 
+def brief_list_item(item, position, locale, corpus, public):
+    """Describe our visible summary separately from the dated original it cites."""
+    title, summary = news_text(item, locale)
+    archive = archive_url(item, locale, corpus, public)
+    original = {"@type": "CreativeWork", "url": safe_url(item.get("url"))}
+    if item.get("source"):
+        original["creditText"] = item["source"]
+    source_time = parse_datetime(item.get("source_published_at"))
+    if source_time and item.get("date_basis") not in {"first_seen", "archive_date"}:
+        original["datePublished"] = source_time.isoformat().replace("+00:00", "Z")
+    brief = {"@type": "CreativeWork", "name": title, "inLanguage": "en" if locale == "en" else "zh-Hans",
+             "publisher": {"@id": SITE + "/#organization"}, "isBasedOn": original}
+    if summary:
+        brief["abstract"] = summary
+    if archive:
+        brief["url"] = archive
+    return {"@type": "ListItem", "position": position, "name": title,
+            "url": archive or original["url"], "item": brief}
+
+
 def localized_insight(value, locale):
     """Accept bilingual insight dictionaries and never turn them into repr text."""
     return clean_text(localized(value, locale)) if isinstance(value, (dict, str)) else ""
@@ -421,6 +441,8 @@ def story_markup(item, locale, corpus, public, lead=False, domains=None, tier="f
     published = parse_datetime(item.get("source_published_at") or item.get("published_at"))
     date_label = published.astimezone(SGT).strftime("%Y-%m-%d %H:%M SGT")
     published_label = "Source published" if locale == "en" else "原文发布"
+    if not parse_datetime(item.get("source_published_at")):
+        published_label = "Published" if locale == "en" else "发布时间"
     original_label = "Read original" if locale == "en" else "阅读原文"
     summary_label = "Read summary" if locale == "en" else "阅读摘要"
     field = item_domain(item, domains) if domains else item.get("domain")
@@ -701,6 +723,8 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     if generated and generated <= now:
         edition_time = generated.astimezone(SGT).strftime("%Y-%m-%d %H:%M SGT")
         status = ("Updated " if locale == "en" else "更新于 ") + edition_time
+        status += (f" · {len(items)} selected {'story' if len(items) == 1 else 'stories'}"
+                   if locale == "en" else f" · 已精选 {len(items)} 条")
         page = replace_content(page, "span", "update-status", esc(status))
         edition = edition_time + (" · 48-hour source publication window" if locale == "en" else " · 原文发布 48 小时窗口")
     else:
@@ -711,7 +735,7 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     source_list = field_sources(domain["id"], sources, domains)
     heading = "Field coverage" if locale == "en" else "领域覆盖"
     source_heading = "Sources we follow" if locale == "en" else "关注的信息源"
-    source_note = ("A selection of configured official, research and specialist sources. A source is not a guarantee that every item will be selected." if locale == "en" else "以下为已配置的官方、研究机构与专业媒体来源。来源中的内容仍需经过筛选，并非每篇都会入选。")
+    source_note = ("PolyEmergence summarises selected reports. Each brief links to the original for verification. The sources below are examples we monitor." if locale == "en" else "PolyEmergence 筛选报道并撰写摘要，每条简报均附原文链接，方便核对。以下是我们持续关注的部分信息源。")
     source_links = "".join(f'<li><a href="{esc(source_home(s[0]))}" target="_blank" rel="noopener noreferrer">{esc(s[1])}</a></li>' for s in source_list)
     evergreen = (f'<div><p class="section-index">{heading}</p><h2>{esc(copy["heading"])}</h2><p>{esc(copy["intro"])}</p>'
                  + (f'<p class="field-scope">{esc(copy["scope"])}</p>' if copy["scope"] else "")
@@ -745,14 +769,14 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     # Replace the generic homepage graph with truthful collection/list data.
     graph = {
         "@context": "https://schema.org", "@graph": [
-            {"@type": "Organization", "@id": SITE + "/#organization", "name": "Polyemergence", "url": SITE + "/"},
-            {"@type": "WebSite", "@id": SITE + "/#website", "name": "Polyemergence", "url": SITE + "/"},
+            {"@type": "Organization", "@id": SITE + "/#organization", "name": "PolyEmergence", "url": SITE + "/"},
+            {"@type": "WebSite", "@id": SITE + "/#website", "name": "PolyEmergence", "url": SITE + "/"},
             {"@type": "BreadcrumbList", "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Fields" if locale == "en" else "领域", "item": SITE + f"/{locale}/#fields"},
                 {"@type": "ListItem", "position": 2, "name": localized(domain.get("label"), locale), "item": url},
             ]},
             {"@type": "CollectionPage", "@id": url + "#page", "url": url, "name": copy["heading"], "description": copy["description"], "inLanguage": "en" if locale == "en" else "zh-Hans", "about": {"@type": "Thing", "name": localized(domain.get("label"), locale), "description": copy["intro"]}, "isPartOf": {"@id": SITE + "/#website"}, "publisher": {"@id": SITE + "/#organization"}, "mainEntity": {"@id": url + "#brief-list"}},
-            {"@type": "ItemList", "@id": url + "#brief-list", "name": ("Past 48 hours" if locale == "en" else "最近 48 小时"), "numberOfItems": len(items), "itemListElement": [{"@type": "ListItem", "position": n, "name": news_text(item, locale)[0], "url": archive_url(item, locale, corpus, public) or safe_url(item.get("url"))} for n, item in enumerate(items, 1)]},
+            {"@type": "ItemList", "@id": url + "#brief-list", "name": ("Past 48 hours" if locale == "en" else "最近 48 小时"), "numberOfItems": len(items), "itemListElement": [brief_list_item(item, n, locale, corpus, public) for n, item in enumerate(items, 1)]},
         ],
     }
     page = re.sub(r'<script\b[^>]*type="application/ld\+json"[^>]*>.*?</script>', lambda _: '<script type="application/ld+json">' + json_script(graph) + '</script>', page, count=1, flags=re.S)
@@ -784,12 +808,17 @@ def render_hub_page(shell, locale, domains, feed, sources, now, ai_links=()):
     counted_at = now.astimezone(SGT).strftime("%Y-%m-%d %H:%M SGT")
     count_note = (f"Selection counts as of {counted_at}, using original publication times within the preceding 48 hours. These are published snapshot counts, not measures of a field’s overall activity. Empty briefings are not padded."
                   if locale == "en" else f"精选数量统计于 {counted_at}，仅计算此前 48 小时内原始发布且符合标准的内容。这是页面发布时的数量快照，不代表领域整体活跃度；没有达标内容时不补位。")
-    cards = []
+    cards, directory = [], []
     for domain in domains:
         field_copy = seo_copy(domain, locale)
         field_url = field_path(locale, domain["id"])
         count = len(current_items(feed, domain["id"], domains, now))
         count_text = f'{count} selected {"story" if count == 1 else "stories"} · 48h' if locale == "en" else f'已精选 {count} 条 · 48 小时'
+        directory.append({"@type": "ListItem", "position": len(directory) + 1,
+                          "name": field_copy["heading"], "url": SITE + field_url,
+                          "item": {"@id": SITE + field_url + "#page", "@type": "CollectionPage",
+                                   "description": field_copy["intro"], "inLanguage": "en" if locale == "en" else "zh-Hans",
+                                   "url": SITE + field_url, "name": field_copy["heading"]}})
         selected_sources = field_sources(domain["id"], sources, domains)[:3]
         source_links = "".join(f'<li><a href="{esc(source_home(source[0]))}" target="_blank" rel="noopener noreferrer">{esc(source[1])}</a></li>' for source in selected_sources)
         source_markup = ('<p class="hub-source-label">' + ("Configured source examples" if locale == "en" else "已配置的信息源示例") + '</p><ul class="hub-source-list">' + source_links + '</ul>') if source_links else '<p class="hub-source-label">' + ("Source coverage is still being configured." if locale == "en" else "信息源仍在配置中。") + '</p>'
@@ -807,16 +836,55 @@ def render_hub_page(shell, locale, domains, feed, sources, now, ai_links=()):
     if not inserted:
         raise ValueError("Home shell is missing #fields for the tech news hub")
     graph = {"@context": "https://schema.org", "@graph": [
-        {"@type": "Organization", "@id": SITE + "/#organization", "name": "Polyemergence", "url": SITE + "/"},
-        {"@type": "WebSite", "@id": SITE + "/#website", "name": "Polyemergence", "url": SITE + "/"},
+        {"@type": "Organization", "@id": SITE + "/#organization", "name": "PolyEmergence", "url": SITE + "/"},
+        {"@type": "WebSite", "@id": SITE + "/#website", "name": "PolyEmergence", "url": SITE + "/"},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Polyemergence", "item": SITE + f"/{locale}/"},
+            {"@type": "ListItem", "position": 1, "name": "PolyEmergence", "item": SITE + f"/{locale}/"},
             {"@type": "ListItem", "position": 2, "name": copy["heading"], "item": canonical}]},
         {"@type": "CollectionPage", "@id": canonical + "#page", "url": canonical, "name": copy["heading"], "description": copy["description"], "inLanguage": "en" if locale == "en" else "zh-Hans", "isPartOf": {"@id": SITE + "/#website"}, "publisher": {"@id": SITE + "/#organization"}, "mainEntity": {"@id": canonical + "#tech-news-field-directory"}},
-        {"@type": "ItemList", "@id": canonical + "#tech-news-field-directory", "name": "Technology news fields" if locale == "en" else "科技新闻领域", "numberOfItems": len(domains), "itemListElement": [{"@type": "ListItem", "position": index, "name": seo_copy(domain, locale)["heading"], "url": SITE + field_path(locale, domain["id"])} for index, domain in enumerate(domains, 1)]},
+        {"@type": "ItemList", "@id": canonical + "#tech-news-field-directory", "name": "Technology news fields" if locale == "en" else "科技新闻领域", "numberOfItems": len(domains), "itemListElement": directory},
     ]}
     page = re.sub(r'<script\b[^>]*type="application/ld\+json"[^>]*>.*?</script>', lambda _: '<script type="application/ld+json">' + json_script(graph) + '</script>', page, count=1, flags=re.S)
     return "\n".join(line.rstrip() for line in page.split("\n"))
+
+
+def export_agent_directory(public, domains):
+    """Keep machine discovery aligned with published bilingual field URLs."""
+    lines = [
+        "# PolyEmergence",
+        "",
+        "> Emerging technology news in English and Simplified Chinese. PolyEmergence is an independent sole proprietorship in Singapore.",
+        "",
+        "## Citation and dates",
+        "",
+        "Each archive page is a PolyEmergence summary. Cite canonical_url for that summary and source_url for the original publisher’s report. Use source_published_at for the original date and site_published_at for the summary. A first_seen date only records discovery.",
+        "AI assists collection, translation, summarisation, classification and scoring. Scores are editorial judgments. Field guides and weekly interpretations are not independent verification.",
+        "",
+        "## Publications",
+        "",
+    ]
+    for name, slug in (("Technology news", "tech-news/"), ("Weekly analysis", "weekly/"),
+                       ("Archive", "archive/"), ("Editorial standards", "standards/"),
+                       ("Corrections", "corrections/"), ("Home", "")):
+        lines.append(f"- [{name} in English]({SITE}/en/{slug}) · [中文版]({SITE}/zh/{slug})")
+    lines += ["", "## Fields", ""]
+    for domain in domains:
+        key = domain["id"]
+        en, zh = (localized(domain.get("label"), lang) or key for lang in ("en", "zh"))
+        lines.append(f"- [{en}]({SITE}{field_path('en', key)}) · [{zh}]({SITE}{field_path('zh', key)}) · domain={key}")
+    lines += ["", "## Data and tools", ""]
+    for label, path in (
+        ("Developer documentation", "/developers/"), ("OpenAPI specification", "/api/v1/openapi.json"),
+        ("MCP server", "/mcp"), ("Methodology", "/api/v1/methodology"), ("Sources", "/api/v1/sources"),
+        ("Archive search example", "/api/v1/search?q=AI&lang=en"),
+        ("Weekly editions with permanent URLs", "/data/weekly/index.json"),
+    ):
+        lines.append(f"- [{label}]({SITE}{path})")
+    for lang in ("en", "zh"):
+        lines += [f"- [Latest 48-hour brief ({lang})]({SITE}/api/v1/brief?lang={lang}&hours=48)",
+                  f"- [News RSS ({lang})]({SITE}/feed-{lang}.xml)",
+                  f"- [Weekly RSS ({lang})]({SITE}/weekly-{lang}.xml)"]
+    (public / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def export(public, registry_path, feed_path, sources_path, articles_path=None, now=None, observations_path=None):
@@ -867,6 +935,7 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
         entry = ET.SubElement(sitemap, f"{{{namespace}}}url")
         ET.SubElement(entry, f"{{{namespace}}}loc").text = url
     (public / "field-sitemap.xml").write_bytes(ET.tostring(sitemap, encoding="utf-8", xml_declaration=True))
+    export_agent_directory(public, domains)
     return len(urls)
 
 
