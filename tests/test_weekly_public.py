@@ -142,7 +142,7 @@ class WeeklyPublicTests(unittest.TestCase):
         reader = Elements()
         reader.feed(page)
         self.assertFalse(any(any(key.startswith("on") for key in attrs) for _, attrs in reader.elements))
-        self.assertTrue(all(attrs.get("type") == "application/ld+json" or attrs.get("src") == "/analytics.js?v=4" for tag, attrs in reader.elements if tag == "script"))
+        self.assertTrue(all(attrs.get("type") == "application/ld+json" or attrs.get("src") == "/analytics.js?v=3db873b88995" for tag, attrs in reader.elements if tag == "script"))
 
     def test_private_credentialed_or_non_http_links_are_not_rendered_or_cited(self):
         for unsafe in ("javascript:alert(1)", "data:text/html,x", "file:///tmp/private", "https://user:secret@example.org/x", "http://127.0.0.1/x", "https://[::1]/x", "http://169.254.169.254/x", "http://10.0.0.1/x", "http://localhost/x"):
@@ -193,7 +193,7 @@ class WeeklyPublicTests(unittest.TestCase):
         self.assertEqual([attrs.get("href") for tag, attrs in reader.elements if tag == "link" and attrs.get("rel") == "stylesheet"], ["/weekly.css?v=3"])
         self.assertFalse(any(tag in {"iframe", "form", "video", "audio", "style"} for tag, _ in reader.elements))
         scripts = [attrs for tag, attrs in reader.elements if tag == "script"]
-        local_analytics = [attrs for attrs in scripts if attrs.get("src") == "/analytics.js?v=4"]
+        local_analytics = [attrs for attrs in scripts if attrs.get("src") == "/analytics.js?v=3db873b88995"]
         self.assertEqual(len(local_analytics), 1)
         self.assertIn("defer", local_analytics[0])
         self.assertFalse(any(attrs.get("src", "").startswith("http") for attrs in scripts))
@@ -232,7 +232,7 @@ class WeeklyPublicTests(unittest.TestCase):
             reader = Elements()
             reader.feed(page)
             scripts = [attrs for tag, attrs in reader.elements if tag == "script"]
-            self.assertEqual(sum(attrs.get("src") == "/analytics.js?v=4" and "defer" in attrs for attrs in scripts), 1)
+            self.assertEqual(sum(attrs.get("src") == "/analytics.js?v=3db873b88995" and "defer" in attrs for attrs in scripts), 1)
             self.assertEqual(sum(attrs.get("type") == "application/ld+json" for attrs in scripts), 1)
             self.assertEqual(len(scripts), 2)
 
