@@ -894,6 +894,26 @@ function renderHero(items) {
   $(".hero-stage").classList.remove("has-ticker");
 }
 
+// Same lead and source/category diversity as the static AI channel.
+function aiHeadlineMarkup(items) {
+  const sources = new Set(), beats = new Set(), html = [];
+  const official = item => item.evidence?.type === "official_release";
+  const rest = items.slice(1).sort((a, b) => Number(official(b)) - Number(official(a)));
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit" });
+  for (const story of items.slice(0, 1).concat(rest)) {
+    const source = plainText(story.source || "");
+    const title = textFor(story).title;
+    const date = new Date(sourcePublishedAt(story));
+    const link = publishedArticleUrl(story) || safeUrl(story.url);
+    if (!source || !title || sources.has(source) || beats.has(story.category) || !Number.isFinite(+date) || link === "#") continue;
+    html.push(`<span class="ai-headline"><small>${escapeHtml(source)} · <time datetime="${date.toISOString()}">${day.format(date)}</time></small><a href="${escapeHtml(link)}">${escapeHtml(title)}</a></span>`);
+    sources.add(source);
+    beats.add(story.category);
+    if (html.length === 3) break;
+  }
+  return html.join("");
+}
+
 function scoreBreakdown(item, compact = false) {
   const scores = item.scores || {};
   const core = ["signal", "structure", "consequence"].map(key => Math.max(0, Math.min(100, Math.round(Number(scores[key]) || 0))));
@@ -969,6 +989,8 @@ function storyBodyMarkup(item, text) {
 const DAILY_BRIEF_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 function isCurrentBriefItem(item, now = Date.now()) {
+  if (item?.domain === "ai" && !item.source_published_at) return false;
+  if (["first_seen", "archive_date"].includes(item?.date_basis)) return false;
   const value = item?.source_published_at || item?.published_at;
   const publishedAt = Date.parse(value || "");
   if (!Number.isFinite(publishedAt)) return false;
@@ -1074,6 +1096,10 @@ function renderFeed() {
   }
   if (!state.feed) { renderHero([]); return; }
   const fieldItems = items.filter(item => matchesDomain(item, state.domain));
+  if (routeField === "ai") {
+    fieldItems.sort((a, b) => Number(b.importance) - Number(a.importance)
+      || Date.parse(sourcePublishedAt(b)) - Date.parse(sourcePublishedAt(a)));
+  }
   renderHero(fieldItems);
   const field = domainRegistry.find(item => item.id === state.domain);
   if (!routeField) {
@@ -1083,21 +1109,14 @@ function renderFeed() {
   }
   if (routeField && state.domain === "ai") {
     const intro = $('.hero-copy [data-copy="promise"]');
-    const top = fieldItems[0];
-    if (intro && top) {
-      const label = state.locale === "zh" ? "本期头条" : "Lead story";
-      const day = new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit"})
-        .format(new Date(sourcePublishedAt(top)));
-      const url = publishedArticleUrl(top) || safeUrl(top.url);
-      intro.innerHTML = `<strong>${label}</strong> · ${escapeHtml(top.source)} · <time datetime="${day}">${day}</time><br><a href="${escapeHtml(url)}">${escapeHtml(top[state.locale]?.title || "")}</a>`;
-    } else if (intro) {
-      intro.textContent = field.description?.[state.locale] || "";
-    }
+    if (intro) intro.innerHTML = aiHeadlineMarkup(fieldItems) || escapeHtml(field.description?.[state.locale] || "");
   }
-  $("#brief-title").textContent = COPY[state.locale].todaySelection;
+  $("#brief-title").textContent = routeField === "ai"
+    ? (state.locale === "zh" ? "最新 AI 新闻" : "Latest AI news")
+    : COPY[state.locale].todaySelection;
   $("#selected-field-label").textContent = field.label[state.locale];
   $("#field-description").textContent = field.description?.[state.locale] || "";
-  const filtered = items.filter(item => matchesDomain(item, state.domain) && matchesFilter(item, state.category));
+  const filtered = fieldItems.filter(item => matchesFilter(item, state.category));
   renderLead(filtered[0]);
   $("#story-grid").innerHTML = renderEditionSections(filtered.slice(1));
   inspectLoadedImages($("#story-grid"));
@@ -1288,7 +1307,7 @@ function renderFilters() {
   if (routeTechNews) return;
   const focusedCategory = document.activeElement?.closest?.('#filters [data-category]')?.dataset.category;
   const items = state.feed?.items || [];
-  $("#field-grid").innerHTML = domainRegistry.map((field, index) => {
+  if (routeField !== "ai") $("#field-grid").innerHTML = domainRegistry.map((field, index) => {
     const count = items.filter(item => matchesDomain(item, field.id)).length;
     const noun = state.locale === "en" && count === 1 ? COPY.en.story : COPY[state.locale].stories;
     const status = !state.feed ? COPY[state.locale].loading : `${COPY[state.locale].selectedCount} ${count} ${state.locale === "zh" ? "条" : noun}`;

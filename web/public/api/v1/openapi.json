@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Polyemergence Public API",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "Read-only bilingual emerging-technology intelligence, archives, sources, and Polyemergence Method scores from PolyEmergence. Preserve canonical URLs when citing results.",
     "contact": { "url": "https://polyemergence.com/en/#feedback" }
   },
@@ -12,6 +12,7 @@
       "get": {
         "operationId": "getDailyBrief",
         "summary": "Get the latest emerging-technology intelligence ranked by importance",
+        "description": "Use domain=ai for AI news. The rolling window defaults to 48 hours and uses original publication dates. Results are ranked by importance. The source_url links to the publisher. The canonical_url links to the localized summary when available and otherwise to the original source.",
         "parameters": [
           { "$ref": "#/components/parameters/lang" },
           { "$ref": "#/components/parameters/domain" },
@@ -25,11 +26,12 @@
     "/search": {
       "get": {
         "operationId": "searchNews",
-        "summary": "Search Polyemergence news and archives",
+        "summary": "Find current AI news or search the full technology archive",
+        "description": "Generic 'AI news', 'latest AI news' and '最新 AI 新闻' queries return the ranked AI brief over 48 hours. 'AI news today' and '今日 AI 新闻' start at midnight in Singapore (UTC+08:00). Company, model and other keyword searches use the archive. Check scope and source_published_at before citing a story as current.",
         "parameters": [
-          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 200 } },
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 200, "examples": ["AI news", "AI news today", "今日AI新闻", "OpenAI"] } },
           { "$ref": "#/components/parameters/lang" },
-          { "$ref": "#/components/parameters/limit" }
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } }
         ],
         "responses": { "200": { "description": "Matching stories", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArticleList" } } } } }
       }
@@ -83,20 +85,29 @@
         "required": ["id", "title", "summary", "source", "source_url", "canonical_url", "category", "importance", "published_at"],
         "properties": {
           "id": { "type": "string" }, "title": { "type": "string" }, "summary": { "type": "string" }, "full_summary": { "type": "string" },
-          "source": { "type": "string" }, "source_url": { "type": "string", "format": "uri", "description": "Original publisher URL." }, "canonical_url": { "type": "string", "format": "uri", "description": "Permanent localized PolyEmergence summary URL." },
+          "source": { "type": "string" }, "source_url": { "type": "string", "format": "uri", "description": "Original publisher URL." }, "canonical_url": { "type": "string", "format": "uri", "description": "Permanent localized PolyEmergence summary URL when available. If this equals source_url, cite the original publisher directly." },
           "language": { "type": "string" }, "category": { "type": "string" }, "domain": { "type": "string", "enum": ["ai", "programmable_life", "energy_storage", "robotics_autonomy", "quantum_technology", "space_economy", "advanced_materials", "neurotechnology", "climate_water_environment", "agrifood_technology", "advanced_manufacturing"] }, "importance": { "type": "integer" }, "scores": { "$ref": "#/components/schemas/Scores" },
           "related_domains": { "type": "array", "maxItems": 2, "items": { "type": "string" }, "description": "Related fields, without replacing the primary field." },
           "evidence": { "type": "object", "description": "Source provenance and explicitly supported maturity; not independent verification.", "properties": { "type": { "type": "string", "enum": ["official_release", "preprint", "research_paper", "media_report", "sponsored_content", "sponsored_commentary", "interview", "open_source", "unknown"] }, "sponsor": { "type": "string", "description": "Sponsor explicitly identified by the source." }, "author": { "type": "string", "description": "Original credited author of sponsored material." }, "reviewed_at": { "type": "string", "format": "date-time", "description": "Last editorial revision to this summary." }, "stage": { "type": "string", "enum": ["laboratory", "demonstration", "pilot", "deployment", "unspecified"] } } },
           "reading_context": { "type": "string", "description": "Article-specific observation bound to the article and source, when available. Generic field guidance is excluded. This is not independent fact-checking." },
           "published_at": { "type": "string", "format": "date-time" }, "source_published_at": { "type": ["string", "null"], "format": "date-time", "description": "Original publication time, or null for undated discovery-only records." },
           "site_published_at": { "type": ["string", "null"], "format": "date-time", "description": "Publication of the PolyEmergence summary, distinct from the original." },
-          "date_basis": { "type": "string", "description": "source_published or first_seen; discovery dates are not release dates." }, "first_seen_at": { "type": ["string", "null"], "format": "date-time" },
+          "date_basis": { "type": "string", "description": "source_published, first_seen or archive_date. Only source_published_at dates the original." }, "first_seen_at": { "type": ["string", "null"], "format": "date-time" },
           "tags": { "type": "array", "items": { "type": "string" } }
         }
       },
       "ArticleList": {
         "type": "object",
-        "properties": { "count": { "type": "integer" }, "items": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } } }
+        "properties": {
+          "count": { "type": "integer" }, "items": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } },
+          "scope": { "type": "string", "enum": ["archive", "ai_brief_48h", "ai_today_sgt"], "description": "Search scope returned by /search." },
+          "domain": { "type": ["string", "null"] }, "category": { "type": ["string", "null"] },
+          "window_hours": { "type": "integer" },
+          "window_start": { "type": "string", "format": "date-time", "description": "Inclusive lower bound on original publication times." },
+          "as_of": { "type": "string", "format": "date-time", "description": "Time the window was evaluated." },
+          "generated_at": { "type": "string", "format": "date-time", "description": "Time the underlying dataset was exported." },
+          "edition_url": { "type": "string", "format": "uri" }, "methodology_url": { "type": "string", "format": "uri" }
+        }
       }
     }
   }

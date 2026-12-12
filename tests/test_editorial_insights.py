@@ -250,6 +250,20 @@ class ArticleReadingContextTests(unittest.TestCase):
 
 
 class DailyPublicationGateTests(unittest.TestCase):
+    def test_mixed_publishers_must_cover_ai_in_the_story_itself(self):
+        space = fixture("satellite", source="Analytics India Magazine", zh={},
+                        en={"title": "A new satellite factory", "summary": "A space startup expands production."})
+        incident = fixture("incident", source="GitHub AI", tags=["AI"], zh={},
+                           en={"title": "Security incident", "summary": "According to GitHub AI: An extension leaked credentials."})
+        copilot = fixture("assistant", source="GitHub AI", zh={},
+                          en={"title": "Security improvements for Copilot"})
+        mixed = fixture("mixed", source="Analytics India Magazine", en={"title": "Satellite data"},
+                        zh={"summary": "利用AI识别卫星图像。"})
+        selected = feed.merge_recent_items([space, copilot], [incident, mixed], 60, 2, 2, 70, 65)
+        self.assertEqual({item["id"]: item["domain"] for item in selected},
+                         {"satellite": "space_economy", "assistant": "ai", "mixed": "ai"})
+        self.assertEqual(space["domain"], "ai")
+
     def test_carry_forward_cannot_bypass_minimum_by_domain_reservation(self):
         weak = fixture("weak", domain="space_economy", importance=18)
         passing = fixture("passing", importance=65)

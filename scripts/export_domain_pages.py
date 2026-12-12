@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from datetime import date, datetime, timedelta, timezone
+from email.utils import format_datetime
 from pathlib import Path
 from urllib.parse import urlparse
 from xml.etree import ElementTree as ET
@@ -55,7 +56,7 @@ RELATED_FIELDS = {
     "advanced_manufacturing": [("robotics_autonomy", "Automation and production-line integration", "自动化与产线集成"), ("advanced_materials", "Material processing and production yield", "材料加工与生产良率"), ("energy_storage", "Industrial energy use and infrastructure", "工业能源使用与基础设施")],
 }
 SEO_TITLES = {
-    "ai": ("AI News — Model Releases, Research & Industry", "AI 新闻｜大模型发布、产业动态与研究"),
+    "ai": ("AI News — Latest Models, Agents & Research", "AI 新闻｜最新大模型、智能体与人工智能研究"),
     "programmable_life": ("Biotech News", "生物技术新闻"),
     "energy_storage": ("Energy Storage News", "储能与新能源新闻"),
     "robotics_autonomy": ("Robotics News", "机器人新闻"),
@@ -72,8 +73,8 @@ SEO_TITLES = {
 # a complete page; optional domain["seo"][locale] values can override this copy.
 SEO = {
     "ai": {
-        "en": ("AI News", "Catch up on AI news from the past 48 hours. Read model releases, company announcements, research and policy updates with summaries and links to original sources.", "Follow changes in model capabilities, the companies building AI, and the infrastructure behind them. Coverage connects new research and product releases with adoption, governance and economic consequences.", "Foundation models · AI agents · AI infrastructure · Research · Regulation"),
-        "zh": ("AI 新闻与人工智能动态", "过去 48 小时有哪些人工智能新闻值得关注？阅读大模型发布、智能体、AI 公司与监管进展的中文摘要，查看原文发布时间，并可按日期回顾往期日报。", "关注模型能力如何变化、哪些公司正在推动应用，以及支撑 AI 的算力与基础设施。将研究与产品发布同实际采用、治理和产业影响联系起来。", "大模型 · AI 智能体 · 算力基础设施 · 研究 · 监管"),
+        "en": ("AI News", "Read the latest AI news from the past 48 hours. Follow model releases, AI agents, research and policy with concise summaries, publication times and original sources.", "We select AI news by the novelty of the development, what it changes and who it affects. The 48-hour window starts when the original report is published. Each summary links to the source so you can check the claim.", "Foundation models · AI agents · AI infrastructure · Research · Regulation"),
+        "zh": ("AI 新闻与人工智能动态", "过去 48 小时有哪些 AI 新闻值得关注？查看最新大模型、智能体、人工智能研究与监管动态。每条新闻附中文摘要、原文发布时间和来源链接。", "我们根据一条消息有何新意、改变了什么、会影响谁来筛选 AI 新闻。48 小时从原文发布时算起。每条摘要都附原文链接，方便核对报道中的说法。", "大模型 · AI 智能体 · 算力基础设施 · 研究 · 监管"),
     },
     "programmable_life": {
         "en": ("Biotech News & Programmable Life", "Biotech news covering synthetic biology, gene editing, protein design, cell engineering and biomanufacturing, with original sources and concise context.", "Track technologies that read, design and engineer living systems. Coverage follows the path from a reproducible biological result to tools, clinical development and scalable manufacturing, with attention to evidence and deployment constraints.", "Synthetic biology · Gene editing · Protein design · Cell engineering · Biomanufacturing"),
@@ -267,7 +268,9 @@ def current_items(feed, domain_id, domains, now):
     for item in feed.get("items", []):
         # A repeated ranking is a discovery signal, not a newly published story.
         # Real repository releases from other configured sources remain eligible.
-        if str(item.get("source") or "").strip().casefold() == "github trending":
+        if item.get("date_basis") in {"first_seen", "archive_date"} or str(item.get("source") or "").strip().casefold() == "github trending":
+            continue
+        if item_domain(item, domains) == "ai" and not item.get("source_published_at"):
             continue
         published = parse_datetime(item.get("source_published_at") or item.get("published_at"))
         url = safe_url(item.get("url"))
@@ -663,6 +666,73 @@ def observation_markup(cards, locale, public, now, generated_at=None, refresh_pa
     return f'<div class="section-heading"><p class="section-index">30 DAYS</p><h2>{heading}</h2><p class="observation-snapshot-time">{snapshot} {refresh}</p><p>{note}</p></div><div class="observation-grid">{"".join(rendered)}</div>'
 
 
+def ai_headlines(items, locale, corpus, public):
+    """Keep the lead, then favour original announcements across different beats."""
+    headlines, categories, sources = [], set(), set()
+    rest = sorted(items[1:], key=lambda i: (i.get("evidence") or {}).get("type") != "official_release")
+    for story in items[:1] + rest:
+        category = story.get("category")
+        source = clean_text(story.get("source"))
+        title, _ = news_text(story, locale)
+        if not title or not source or source in sources or category in categories:
+            continue
+        published = parse_datetime(story.get("source_published_at") or story["published_at"])
+        link = archive_url(story, locale, corpus, public) or safe_url(story["url"])
+        headlines.append(f'<span class="ai-headline"><small>{esc(source)} · '
+                         f'<time datetime="{published.isoformat()}">{published.astimezone(SGT):%Y-%m-%d}</time></small>'
+                         f'<a href="{esc(link)}">{esc(title)}</a></span>')
+        categories.add(category)
+        sources.add(source)
+        if len(headlines) == 3:
+            break
+    return "".join(headlines)
+
+
+def page_graph(markup):
+    match = re.search(r'<script type="application/ld\+json">(.*?)</script>', markup, re.S)
+    return json.loads(match[1]).get("@graph", []) if match else []
+
+
+def ai_last_modified(previous, graph, now):
+    """An unchanged edition keeps its last edit date across scheduled exports."""
+    if previous.is_file():
+        old = page_graph(previous.read_text(encoding="utf-8"))
+        page = next((node for node in old if node.get("@type") == "CollectionPage"), {})
+        timestamp = page.pop("dateModified", None)
+        when = parse_datetime(timestamp)
+        if when and when <= now and old == graph["@graph"]:
+            return timestamp
+    return now.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def write_ai_rss(destination, graph, locale):
+    """The AI subscription and the HTML use the very same attributed stories."""
+    page, listing = graph[-2:]
+    root = ET.Element("rss", {"version": "2.0", "xmlns:atom": "http://www.w3.org/2005/Atom"})
+    channel = ET.SubElement(root, "channel")
+    ET.SubElement(channel, "title").text = "PolyEmergence · " + page["name"]
+    ET.SubElement(channel, "link").text = page["url"]
+    ET.SubElement(channel, "language").text = page["inLanguage"]
+    ET.SubElement(channel, "description").text = page["description"]
+    ET.SubElement(channel, "atom:link", {"href": page["url"] + "feed.xml", "rel": "self", "type": "application/rss+xml"})
+    if page.get("dateModified"):
+        ET.SubElement(channel, "lastBuildDate").text = format_datetime(parse_datetime(page["dateModified"]))
+    for entry in listing["itemListElement"]:
+        summary = entry["item"]
+        original = summary["isBasedOn"]
+        node = ET.SubElement(channel, "item")
+        ET.SubElement(node, "title").text = summary["name"]
+        ET.SubElement(node, "link").text = entry["url"]
+        # Stable even if an archive summary becomes available after first publication.
+        ET.SubElement(node, "guid", {"isPermaLink": "false"}).text = original["url"] + "#" + locale
+        if original.get("datePublished"):
+            ET.SubElement(node, "pubDate").text = format_datetime(parse_datetime(original["datePublished"]))
+        label = original.get("creditText") or ("Original source" if locale == "en" else "原文")
+        ET.SubElement(node, "description").text = (esc(summary.get("abstract", "")) +
+            f' <a href="{esc(original["url"])}">{esc(label)}</a>')
+    ET.ElementTree(root).write(destination, encoding="utf-8", xml_declaration=True)
+
+
 def render_field_page(shell, domain, locale, domains, feed, sources, corpus, public, now, observations=None):
     copy = seo_copy(domain, locale)
     url = SITE + field_path(locale, domain["id"])
@@ -686,15 +756,13 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     page = re.sub(r'<a\b[^>]*\bdata-fields-link\b[^>]*>', lambda m: re.sub(r'href="[^"]*"', f'href="/{locale}/#fields"', m[0]), page)
     page = replace_content(page, "h1", "intro-title", esc(copy["heading"]))
     hero_intro = esc(copy["description"])
-    if domain["id"] == "ai" and items:
-        top = items[0]
-        day = parse_datetime(top.get("source_published_at") or top["published_at"]).astimezone(SGT)
-        title, _ = news_text(top, locale)
-        read_url = archive_url(top, locale, corpus, public) or safe_url(top.get("url"))
-        lead_label = "Lead story" if locale == "en" else "本期头条"
-        hero_intro = (f'<strong>{lead_label}</strong> · {esc(top.get("source"))} · '
-                      f'<time datetime="{day.date().isoformat()}">{day:%Y-%m-%d}</time><br>'
-                      f'<a href="{esc(read_url)}">{esc(title)}</a>')
+    if domain["id"] == "ai":
+        hero_intro = ai_headlines(items, locale, corpus, public) or hero_intro
+        rss = f'<link rel="alternate" type="application/rss+xml" title="PolyEmergence · {esc(copy["heading"])}" href="{url}feed.xml">'
+        page = re.sub(r'<link\b[^>]*type="application/rss\+xml"[^>]*>', "", page)
+        page = page.replace("</head>", rss + "\n</head>", 1)
+        # The chooser lives on the home page. Keep only the JS mount point here.
+        page = re.sub(r'<section\b[^>]*\bid="fields"[^>]*>.*?</section>', '<div id="fields" hidden></div>', page, count=1, flags=re.S)
     page = re.sub(r'(<p\b[^>]*\bdata-copy="promise"[^>]*>).*?</p>', lambda m: m[1] + hero_intro + "</p>", page, count=1, flags=re.S)
     page = re.sub(r'(<p\b[^>]*\bdata-copy="eyebrow"[^>]*>).*?</p>', lambda m: m[1] + ("FIELD BRIEFING · PAST 48 HOURS" if locale == "en" else "领域简报 · 最近 48 小时") + "</p>", page, count=1, flags=re.S)
     page = set_hidden(page, "section", "fields", True)
@@ -703,7 +771,10 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
         links = ai_reading_links(public, locale, now)
         page = re.sub(r'(<section\b[^>]*\bid="brief"[^>]*>)', lambda match: match[0] + links, page, count=1)
     page = replace_content(page, "span", "selected-field-label", esc(localized(domain.get("label"), locale)))
-    page = replace_content(page, "h2", "brief-title", "Today’s selection" if locale == "en" else "今日精选")
+    brief_title = "Today’s selection" if locale == "en" else "今日精选"
+    if domain["id"] == "ai":
+        brief_title = "Latest AI news" if locale == "en" else "最新 AI 新闻"
+    page = replace_content(page, "h2", "brief-title", brief_title)
     if not re.search(r'\bid="field-reading-guidance"', page):
         page = re.sub(r'(<section\b[^>]*\bid="brief"[^>]*>)', r'\1<aside id="field-reading-guidance" class="field-reading-guidance" hidden></aside>', page, count=1)
     guidance = localized(domain.get("reading_guidance") or reading_guidance(domain["id"]), locale)
@@ -753,7 +824,12 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     source_heading = "Sources we follow" if locale == "en" else "关注的信息源"
     source_note = ("PolyEmergence summarises selected reports. Each brief links to the original for verification. The sources below are examples we monitor." if locale == "en" else "PolyEmergence 筛选报道并撰写摘要，每条简报均附原文链接，方便核对。以下是我们持续关注的部分信息源。")
     source_links = "".join(f'<li><a href="{esc(source_home(s[0]))}" target="_blank" rel="noopener noreferrer">{esc(s[1])}</a></li>' for s in source_list)
-    evergreen = (f'<div><p class="section-index">{heading}</p><h2>{esc(copy["heading"])}</h2><p>{esc(copy["intro"])}</p>'
+    coverage_title = esc(copy["heading"])
+    if domain["id"] == "ai":
+        coverage_title = "How we select AI news" if locale == "en" else "我们如何筛选 AI 新闻"
+        rss_label = "Subscribe to AI news via RSS" if locale == "en" else "订阅 AI 新闻 RSS"
+        source_note += f' <a href="{field_path(locale, "ai")}feed.xml">{rss_label} ↗</a>'
+    evergreen = (f'<div><p class="section-index">{heading}</p><h2>{coverage_title}</h2><p>{esc(copy["intro"])}</p>'
                  + (f'<p class="field-scope">{esc(copy["scope"])}</p>' if copy["scope"] else "")
                  + f'<p><a class="tech-news-hub-link" href="{hub_path(locale)}">{"Tech News: all fields" if locale == "en" else "科技新闻总览：所有领域"}</a> · <a href="/{locale}/archive/">{"Browse historical editions" if locale == "en" else "浏览历史归档"} →</a> · <a href="/{locale}/standards/">{"Editorial standards" if locale == "en" else "编辑标准"}</a></p></div>'
                  + (f'<div id="field-sources"><h3>{source_heading}</h3><p>{source_note}</p><ul>{source_links}</ul></div>' if source_links else f'<div id="field-sources"><h3>{source_heading}</h3><p>{"Source coverage for this field is still being configured. Stories are not added merely to fill the briefing." if locale == "en" else "本领域的信息源仍在配置中，不会为填充简报而补入新闻。"}</p></div>')
@@ -795,6 +871,12 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
             {"@type": "ItemList", "@id": url + "#brief-list", "name": ("Past 48 hours" if locale == "en" else "最近 48 小时"), "numberOfItems": len(items), "itemListElement": [brief_list_item(item, n, locale, corpus, public) for n, item in enumerate(items, 1)]},
         ],
     }
+    if domain["id"] == "ai":
+        collection, listing = graph["@graph"][-2:]
+        listing["name"] = brief_title + " · " + listing["name"]
+        if items and generated and generated <= now:
+            previous = public / field_path(locale, "ai").lstrip("/") / "index.html"
+            collection["dateModified"] = ai_last_modified(previous, graph, now)
     page = re.sub(r'<script\b[^>]*type="application/ld\+json"[^>]*>.*?</script>', lambda _: '<script type="application/ld+json">' + json_script(graph) + '</script>', page, count=1, flags=re.S)
     return "\n".join(line.rstrip() for line in page.split("\n"))
 
@@ -883,6 +965,13 @@ def export_agent_directory(public, domains):
                        ("Archive", "archive/"), ("Editorial standards", "standards/"),
                        ("Corrections", "corrections/"), ("Home", "")):
         lines.append(f"- [{name} in English]({SITE}/en/{slug}) · [中文版]({SITE}/zh/{slug})")
+    if any(domain["id"] == "ai" for domain in domains):
+        lines += ["", "## AI news", "",
+                  "For the latest AI news use the rolling 48-hour selection. For today only use the Singapore calendar day. Check source publication times and cite the specific summary and original report."]
+        for lang, daily in (("en", "daily-ai-news"), ("zh", "ai-news-daily")):
+            url = SITE + field_path(lang, "ai")
+            lines += [f"- [Latest AI news ({lang})]({url}) · [RSS]({url}feed.xml) · [Dated AI editions]({SITE}/{lang}/{daily}/)",
+                      f"- [AI news in the past 48 hours ({lang})]({SITE}/api/v1/brief?lang={lang}&domain=ai&hours=48) · [AI news today ({lang})]({SITE}/api/v1/search?q=ai%20news%20today&lang={lang})"]
     lines += ["", "## Fields", ""]
     for domain in domains:
         key = domain["id"]
@@ -918,7 +1007,7 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
     observations_path = Path(observations_path) if observations_path else public / "data/observations.json"
     observations = json.loads(observations_path.read_text(encoding="utf-8")) if observations_path.is_file() else {}
     weekly = latest_published_weekly(public)
-    urls = []
+    urls, lastmods = [], {}
     for locale in ("en", "zh"):
         home = public / locale / "index.html"
         shell = sync_home_navigation(home.read_text(encoding="utf-8"), locale, domains)
@@ -942,6 +1031,10 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
             destination = public / path.lstrip("/") / "index.html"
             destination.parent.mkdir(parents=True, exist_ok=True)
             page = render_field_page(shell, domain, locale, domains, feed, sources, corpus, public, now, observations)
+            if domain["id"] == "ai":
+                ai_graph = page_graph(page)
+                write_ai_rss(destination.with_name("feed.xml"), ai_graph, locale)
+                lastmods[SITE + path] = ai_graph[-2].get("dateModified")
             destination.write_text(sync_latest_weekly_link(page, locale, weekly, domain["id"]), encoding="utf-8")
             urls.append(SITE + path)
     namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -950,6 +1043,8 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
     for url in urls:
         entry = ET.SubElement(sitemap, f"{{{namespace}}}url")
         ET.SubElement(entry, f"{{{namespace}}}loc").text = url
+        if lastmods.get(url):
+            ET.SubElement(entry, f"{{{namespace}}}lastmod").text = lastmods[url]
     (public / "field-sitemap.xml").write_bytes(ET.tostring(sitemap, encoding="utf-8", xml_declaration=True))
     export_agent_directory(public, domains)
     return len(urls)

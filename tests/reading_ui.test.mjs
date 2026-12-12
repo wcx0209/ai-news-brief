@@ -51,6 +51,33 @@ function article(id = "one", overrides = {}) {
   return { id, source: "Example", url: "https://example.com/story", domain: "ai", category: "company", importance: 80, source_published_at: new Date().toISOString(), scores: { confidence: 80 }, en: { title: "A complete readable headline", summary: "Short", full_summary: "Longer summary" }, ...overrides };
 }
 
+test("AI highlights refresh across beats and sources without restoring the directory or stale headlines", () => {
+  const { ui, nodes, context } = fixture();
+  context.document.querySelector("#field-observations").children = [];
+  context.document.querySelector(".hero-stage").classList.remove = () => {};
+  context.document.activeElement = null;
+  const items = [
+    article("media", { source: "News", category: "research" }),
+    article("lead", { importance: 98, source: "Lab & Co", url: "https://example.com/lead" }),
+    article("duplicate", { source: "Lab & Co", category: "models" }),
+    article("official", { source: "Institute", evidence: { type: "official_release" }, category: "research", url: "https://example.com/paper" }),
+    article("third", { source: "Developer", category: "open_source", url: "https://example.com/code" }),
+  ];
+  ui.state.feed = { generated_at: new Date().toISOString(), items };
+  ui.renderFeed();
+  const intro = nodes.get('.hero-copy [data-copy="promise"]');
+  assert.deepEqual([...intro.innerHTML.matchAll(/href="https:\/\/example.com\/(\w+)"/g)].map(m => m[1]), ["lead", "paper", "code"]);
+  assert.match(intro.innerHTML, /Lab &amp; Co/);
+  assert.equal(nodes.get("#brief-title").textContent, "Latest AI news");
+  ui.state.locale = "zh";
+  ui.state.feed.items = ui.applyBriefWindow({ items: [article("old", { date_basis: "first_seen" })] }).items;
+  ui.renderFilters();
+  ui.renderFeed();
+  assert.equal(nodes.get("#brief-title").textContent, "最新 AI 新闻");
+  assert.doesNotMatch(intro.innerHTML, /ai-headline/);
+  assert.equal(nodes.has("#field-grid"), false);
+});
+
 test("AI headlines keep their published archive destinations after hydration in either language", () => {
   const { ui } = fixture();
   const canonical_urls = Object.fromEntries(["en", "zh"].map(locale =>

@@ -414,6 +414,14 @@ def field_path(locale, domain):
     return f"/{locale}/fields/{domain}/"
 
 
+def latest_field_link(locale, domain, *, arrow=False):
+    if domain == "ai":
+        label = "Latest AI news" if locale == "en" else "最新 AI 新闻"
+    else:
+        label = "Latest coverage" if locale == "en" else "最新简报"
+    return f'<a href="{field_path(locale, domain)}">{label}{" →" if arrow else ""}</a>'
+
+
 def archive_field_path(locale, domain, tag=None, *, page=1):
     path = f"/{locale}/archive/fields/{domain}/"
     if page > 1:
@@ -869,7 +877,7 @@ def search_context_html(context, locale):
     return f'<section class="archive-prose archive-search-context" aria-labelledby="article-reading-guide"><h2 id="article-reading-guide">{esc(context["heading"])}</h2>{points}{source}</section>'
 
 
-def story_html(record, locale, detail=False):
+def story_html(record, locale, detail=False, *, link_field=True):
     record = language_safe_record(record)
     c = COPY[locale]
     text = record[locale]
@@ -905,7 +913,9 @@ def story_html(record, locale, detail=False):
     evidence = "".join(f'<span>{esc(evidence_labels[value][0 if locale == "en" else 1])}</span>' for value in (record.get("evidence") or {}).values() if value in evidence_labels)
     document_type = (record.get("evidence") or {}).get("type")
     type_label = evidence_labels[document_type][0 if locale == "en" else 1] if document_type in evidence_labels and document_type != "unknown" else content_type(record, locale)
-    provenance = f'<div class="archive-story-meta archive-provenance"><a class="archive-source" href="{esc(safe_url(record["url"]))}" target="_blank" rel="noopener noreferrer">{esc(record["source"])} ↗</a><span class="archive-date"><span>{esc(date_label)}</span> {date_markup}</span><span class="archive-document-type">{esc(type_label)}</span><a class="archive-field" href="{field_path(locale, domain)}">{esc(field_label)}</a></div>'
+    field_markup = (f'<a class="archive-field" href="{field_path(locale, domain)}">{esc(field_label)}</a>'
+                    if link_field else f'<span class="archive-field">{esc(field_label)}</span>')
+    provenance = f'<div class="archive-story-meta archive-provenance"><a class="archive-source" href="{esc(safe_url(record["url"]))}" target="_blank" rel="noopener noreferrer">{esc(record["source"])} ↗</a><span class="archive-date"><span>{esc(date_label)}</span> {date_markup}</span><span class="archive-document-type">{esc(type_label)}</span>{field_markup}</div>'
     related = " × ".join(f'<a href="{field_path(locale, domain_id)}">{esc(DOMAIN_REGISTRY[domain_id]["label"][locale])}</a>' for domain_id in (record.get("related_domains") or [])[:2] if domain_id in DOMAIN_REGISTRY)
     context = article_reading_context(record).get(locale)
     context_html = f'<p class="story-context"><strong>{"Observation focus (editorial lens)" if locale == "en" else "观察重点（编辑视角）"}</strong> {esc(context)}</p>' if context else ""
@@ -982,11 +992,11 @@ def render_daily_brief(output, locale, day, items, older=None, newer=None):
     if older:
         nav.append(f'<a rel="prev" href="{daily_brief_path(locale, older)}">← {esc(c["older"])} · {older.isoformat()}</a>')
     nav.append(f'<a href="{daily_brief_path(locale)}">{directory_label}</a>')
-    nav.append(f'<a href="{field_path(locale, "ai")}">{"Latest AI news" if locale == "en" else "最新 AI 新闻"}</a>')
+    nav.append(latest_field_link(locale, "ai"))
     nav.append(f'<a href="{archive_path(locale, day)}">{esc(SEO_COPY[locale]["full_archive"])}</a>')
     if newer:
         nav.append(f'<a rel="next" href="{daily_brief_path(locale, newer)}">{esc(c["newer"])} · {newer.isoformat()} →</a>')
-    cards = "".join(story_html(record, locale) for record in items[:5])
+    cards = "".join(story_html(record, locale, link_field=False) for record in items[:5])
     more = ""
     if items[5:]:
         links = "".join(f'<li><a href="{article_path(locale, day, item)}">{esc(clean_text(item[locale]["title"]))}</a> · {esc(item["source"])}</li>' for item in items[5:])
@@ -1047,7 +1057,7 @@ def render_edition_directory(output, locale, editions, topics=None):
         sections.append(f'<details class="archive-date-browser"{" open" if pos == 0 else ""}><summary>{label}</summary><div class="archive-day-grid">{"".join(cards)}</div></details>')
     canonical = SITE + daily_brief_path(locale)
     body = (f'<section class="archive-hero"><h1>{heading}</h1><p>{intro}</p></section>'
-            f'<nav class="archive-period-nav"><a href="{field_path(locale, "ai")}">{"Latest AI news" if locale == "en" else "最新 AI 新闻"}</a>'
+            f'<nav class="archive-period-nav">{latest_field_link(locale, "ai")}'
             f'<a href="{archive_field_path(locale, "ai")}">{"Explore AI stories by topic" if locale == "en" else "按主题查找 AI 报道"}</a>{topic_links}</nav>'
             + "".join(sections))
     structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": heading, "description": intro,
@@ -1152,6 +1162,8 @@ def render_article(output, locale, record, records=None):
     canonical = SITE + article_path(locale, day, record)
     alternate = SITE + article_path(other, day, record)
     field_label = DOMAIN_REGISTRY[domain]["label"][locale]
+    field_link = (latest_field_link(locale, domain) if domain == "ai"
+                  else f'<a href="{archive_field_path(locale, domain)}">{esc(field_label)}</a>')
     daily_link = f'<a href="{daily_brief_path(locale, day)}">{esc(SEO_COPY[locale]["daily"])}</a>' if domain == "ai" and not is_trending(record) else ""
     archive_label = "Historical brief" if locale == "en" else "历史简报"
     legacy_note = ('This page is retained as a historical record and is not part of the current curated selection.' if locale == 'en' else '此页作为历史记录保留，不属于当前精选内容。') if record.get("legacy_only") else ""
@@ -1161,7 +1173,7 @@ def render_article(output, locale, record, records=None):
             f'<time datetime="{site_time.isoformat()}">{site_time:%Y-%m-%d %H:%M} SGT</time>'
             f'{" · " + esc(legacy_note) if legacy_note else ""}</p>')
     back = archive_field_path(locale, domain) if record.get("legacy_only") else archive_path(locale, day)
-    body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a><a href="{archive_field_path(locale, domain)}">{esc(field_label)}</a>{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True)}</section>{continue_reading_html(record, records or [], locale)}'''
+    body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a>{field_link}{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True, link_field=domain != "ai")}</section>{continue_reading_html(record, records or [], locale)}'''
     if domain == "ai":
         schema_image = archive_source_image(image_fields(record))
     else:
@@ -1205,8 +1217,7 @@ def render_topic(output, locale, category, records):
             "Follow new AI model releases, benchmark results and availability. Each brief links to the original source."
             if locale == "en" else "追踪 AI 模型发布、评测结果和开放使用情况。每篇简报都提供原始来源，方便核对细节。"
         )
-        label = "Latest AI news" if locale == "en" else "最新 AI 新闻"
-        field_link = f'<a href="{field_path(locale, "ai")}">{label}</a>'
+        field_link = latest_field_link(locale, "ai")
     canonical = SITE + topic_path(locale, category)
     alternate = SITE + topic_path(other, category)
     ordered = sorted(records, key=lambda item: (item["published"], item["importance"]), reverse=True)
@@ -1335,7 +1346,7 @@ def render_archive_field(output, locale, domain, records):
             if page < pages:
                 links.append(f'<a rel="next" href="{archive_field_path(locale, domain, page=page+1)}">{"Next" if locale == "en" else "下一页"} →</a>')
             pagination = f'<div data-archive-pages><nav class="archive-period-nav" aria-label="{"Pagination" if locale == "en" else "归档分页"}">{" ".join(links)}</nav></div>'
-        body = f'''<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]['archive']}</p><h1>{esc(heading)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/archive/">← {all_fields}</a><a href="{field_path(locale, domain)}">{'Latest coverage' if locale == 'en' else '最新简报'} →</a></nav>{recent if page == 1 else ""}<section class="archive-browser" data-archive-browser><form class="archive-controls" data-archive-filters{index_attr} action="{archive_field_path(locale, domain)}" method="get"><label>{search_label}<input type="search" name="q" placeholder="{search_label}" maxlength="160" autocomplete="off"></label><label>{month_label}<select name="month"><option value="">{all_months}</option>{options}</select></label><input type="hidden" name="tag" value=""><button type="submit">{'Search' if locale == 'en' else '搜索'}</button><button type="button" data-archive-reset>{reset}</button></form><nav class="archive-topic-links" aria-label="{'Explore recurring topics' if locale == 'en' else '探索已有主题'}">{chips}</nav><p class="archive-results-count" data-archive-count aria-live="polite" aria-atomic="true">{len(chunk)} {'stories' if locale == 'en' else '条历史报道'}</p><p class="archive-filter-note">{'Topics link related coverage, not verified causal connections.' if locale == 'en' else '主题关联用于发现相关报道，不代表已证实的因果关系。'}</p><div class="archive-explore-list">{"".join(cards[start:start + FIELD_PAGE_SIZE])}</div><div data-archive-search-results hidden></div><p data-archive-empty {'hidden' if ordered else ''}>{'No matching stories yet. Clear filters or choose another field.' if locale == 'en' else '暂无符合条件的报道，可清除筛选或选择其他领域。'}</p><button type="button" class="archive-load-more" data-archive-more hidden>{'Show more stories' if locale == 'en' else '查看更多报道'}</button>{pagination}</section>'''
+        body = f'''<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]['archive']}</p><h1>{esc(heading)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/archive/">← {all_fields}</a>{latest_field_link(locale, domain, arrow=True)}</nav>{recent if page == 1 else ""}<section class="archive-browser" data-archive-browser><form class="archive-controls" data-archive-filters{index_attr} action="{archive_field_path(locale, domain)}" method="get"><label>{search_label}<input type="search" name="q" placeholder="{search_label}" maxlength="160" autocomplete="off"></label><label>{month_label}<select name="month"><option value="">{all_months}</option>{options}</select></label><input type="hidden" name="tag" value=""><button type="submit">{'Search' if locale == 'en' else '搜索'}</button><button type="button" data-archive-reset>{reset}</button></form><nav class="archive-topic-links" aria-label="{'Explore recurring topics' if locale == 'en' else '探索已有主题'}">{chips}</nav><p class="archive-results-count" data-archive-count aria-live="polite" aria-atomic="true">{len(chunk)} {'stories' if locale == 'en' else '条历史报道'}</p><p class="archive-filter-note">{'Topics link related coverage, not verified causal connections.' if locale == 'en' else '主题关联用于发现相关报道，不代表已证实的因果关系。'}</p><div class="archive-explore-list">{"".join(cards[start:start + FIELD_PAGE_SIZE])}</div><div data-archive-search-results hidden></div><p data-archive-empty {'hidden' if ordered else ''}>{'No matching stories yet. Clear filters or choose another field.' if locale == 'en' else '暂无符合条件的报道，可清除筛选或选择其他领域。'}</p><button type="button" class="archive-load-more" data-archive-more hidden>{'Show more stories' if locale == 'en' else '查看更多报道'}</button>{pagination}</section>'''
         structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": page_title, "description": description, "url": canonical, "inLanguage": COPY[locale]["lang"], "mainEntity": {"@type": "ItemList", "numberOfItems": len(chunk), "itemListElement": [{"@type": "ListItem", "position": index, "url": SITE + article_path(locale, item["published"].astimezone(LOCAL_TZ).date(), item), "name": clean_text(item[locale]["title"])} for index, item in enumerate(chunk, start + 1)]}}
         path = output / archive_field_path(locale, domain, page=page).lstrip("/") / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)

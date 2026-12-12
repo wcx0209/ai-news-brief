@@ -232,6 +232,65 @@ class DomainPagesTests(unittest.TestCase):
                 (folder / "index.html").write_text(f'<script type="application/ld+json">{json.dumps(schema)}</script>')
                 self.assertNotIn(directory_url, self.render([], public, locale, domain=self.domains[0]))
 
+    def test_ai_lead_and_primary_announcements_use_distinct_sources_and_beats(self):
+        def story(key, beat, source, score, official=False):
+            return self.item(key, domain="ai", source=source, category=beat, importance=score,
+                             url=f"https://{'openai.com' if official else 'research.example'}/{key}")
+        items = [
+            story("first", "models", "Lead & Co", 96),
+            story("same_source", "company", "Lead & Co", 95, True),
+            story("same_beat", "models", "New Lab", 94, True),
+            story("secondary", "company", "Report", 90),
+            story("original", "company", "Company", 86, True),
+            story("third", "policy", "Regulator", 81),
+            story("fourth", "research", "Lab", 80),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for locale in ("en", "zh"):
+                markup = self.render(items, Path(directory), locale, domain=self.domains[0])
+                lead = re.search(r'data-copy="promise">(.*?)</p>', markup, re.S)[1]
+                self.assertEqual(re.findall(r'href="https://[^/]+/(\w+)"', lead), ["first", "original", "third"])
+                self.assertEqual(lead.count("<time "), 3)
+                self.assertIn("Lead &amp; Co", lead)
+                self.assertNotIn("field-grid", markup)
+                self.assertIn("How we select AI news" if locale == "en" else "我们如何筛选 AI 新闻", markup)
+                self.assertEqual(pages.page_graph(markup)[-1]["numberOfItems"], len(items))
+
+    def test_ai_rss_matches_visible_stories_and_modification_time_only_moves_on_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            registry, feed, sources = self.export_fixture(public, self.domains)
+            items = [self.item("lead", domain="ai", source="A & B"), self.item("life"),
+                     self.item("discovered", domain="ai", date_basis="first_seen"),
+                     self.item("undated", domain="ai", source_published_at=None, published_at=self.now.isoformat()),
+                     self.item("old", domain="ai", source_published_at=(self.now - timedelta(hours=49)).isoformat())]
+            for hours, expected in ((0, 0), (1, 0), (2, 2)):
+                now = self.now + timedelta(hours=hours)
+                if hours == 2:
+                    items[0]["en"]["summary"] = "Updated."
+                    items[0]["zh"]["summary"] = "已更新。"
+                feed.write_text(json.dumps({"generated_at": now.isoformat(), "items": items}))
+                pages.export(public, registry, feed, sources, now=now)
+                dates = {url.findtext("{*}loc"): url.findtext("{*}lastmod")
+                         for url in pages.ET.parse(public / "field-sitemap.xml").getroot()}
+                for locale in ("en", "zh"):
+                    path = public / locale / "fields/ai"
+                    page = (path / "index.html").read_text()
+                    base = pages.SITE + pages.field_path(locale, "ai")
+                    self.assertIn(f'href="{base}feed.xml"', page)
+                    self.assertIn(base + "feed.xml", (public / "llms.txt").read_text())
+                    self.assertIn("domain=ai&hours=48", (public / "llms.txt").read_text())
+                    graph = pages.page_graph(page)
+                    self.assertEqual(graph[-2]["dateModified"], dates[base])
+                    self.assertEqual(pages.parse_datetime(dates[base]), self.now + timedelta(hours=expected))
+                    rss = pages.ET.parse(path / "feed.xml").getroot().find("channel")
+                    self.assertEqual(rss.findtext("link"), base)
+                    self.assertEqual([i.findtext("link") for i in rss.findall("item")], [items[0]["url"]])
+                    self.assertEqual(rss.findtext("item/title"), graph[-1]["itemListElement"][0]["name"])
+                    self.assertIn("A &amp; B", rss.findtext("item/description"))
+                    self.assertIn("11:00:00", rss.findtext("item/pubDate"))
+                    self.assertFalse((public / locale / "fields/programmable_life/feed.xml").exists())
+
     def test_ai_headline_uses_existing_local_summary_and_original_action(self):
         ai = self.item("abc", domain="ai")
         with tempfile.TemporaryDirectory() as directory:

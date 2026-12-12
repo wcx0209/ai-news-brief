@@ -36,6 +36,38 @@ def article(record):
 
 
 class AIArticleDiscoveryTests(unittest.TestCase):
+    def test_ai_archive_routes_link_once_to_latest_news_and_keep_their_own_canonical(self):
+        item = record("release")
+        day = item["published"].astimezone(archive.LOCAL_TZ).date()
+        items = [item, record("second")]
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            for locale, label in (("en", "Latest AI news"), ("zh", "最新 AI 新闻")):
+                archive.render_article(output, locale, item)
+                archive.render_daily_brief(output, locale, day, items)
+                archive.render_edition_directory(output, locale, {day: items})
+                archive.render_archive_field(output, locale, "ai", items)
+                article_path = archive.article_path(locale, day, item)
+                dated = archive.daily_brief_path(locale, day)
+                collection = archive.archive_field_path(locale, "ai")
+                for path in (article_path, dated, archive.daily_brief_path(locale), collection):
+                    with self.subTest(path=path):
+                        page = (output / path.strip("/") / "index.html").read_text()
+                        self.assertIn(f'<link rel="canonical" href="{archive.SITE}{path}">', page)
+                        main = page.split('<main class="archive-main">')[1].split('</main>')[0]
+                        href = f'href="/{locale}/fields/ai/"'
+                        self.assertEqual(main.count(href), 1)
+                        self.assertIn(f'<a {href}>{label}{" →" if path == collection else ""}</a>', main)
+                        if path == article_path:
+                            self.assertIn(f'href="{dated}"', main)
+                            self.assertIn(f'href="{collection}"', main)
+
+    def test_unrelated_articles_keep_their_own_field_navigation(self):
+        page = article(record("autonomy", domain="robotics_autonomy"))
+        main = page.split('<main class="archive-main">')[1].split('</main>')[0]
+        self.assertIn('href="/en/fields/robotics_autonomy/"', main)
+        self.assertNotIn('href="/en/fields/ai/"', main)
+
     def test_model_topic_agrees_with_its_collection_and_links_to_ai(self):
         samples = [record("ai-model"), record("other-field", domain="robotics_autonomy"),
                    record("other-angle", category="research")]

@@ -1,9 +1,29 @@
 # Field SEO and navigation
 
-Updated: 2026-11-12. Each registered field has its own English and Chinese
+Updated 2026-12-12. Each registered field has its own English and Chinese
 landing page at `/{locale}/fields/{domain_id}/`. The homepage presents those
 fields before displaying any news; field pages display only their own current
 48-hour briefing.
+
+## AI news
+
+The primary destinations for current AI news are [English](https://polyemergence.com/en/fields/ai/)
+and [Simplified Chinese](https://polyemergence.com/zh/fields/ai/). Keep dated editions
+and individual articles at their own permanent addresses. Historical AI articles
+link readers back to the current edition.
+
+The cloud export builds each AI page and its adjacent `feed.xml` together.
+Their lists reflect the 48 hours before export. The browser and API also expire
+stories at access time, so counts can fall between builds. The field sitemap
+keeps the previous modification time when the published news list is unchanged.
+
+REST and MCP searches for `AI news` and `最新 AI 新闻` select the current 48-hour
+brief. Queries for `AI news today` and `今日 AI 新闻` start at midnight in Singapore.
+Use the result's summary link and original report URL when citing a story.
+In Search Console, compare the two current pages and queries containing
+`ai news` separately from historical articles and company-name searches.
+
+## Field coverage
 
 | Field ID | English search intent | Chinese search intent |
 | --- | --- | --- |

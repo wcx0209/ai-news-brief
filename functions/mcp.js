@@ -1,9 +1,8 @@
 import {
-  clampInt, filterArticles, findArticle, language, loadArticles,
-  METHODOLOGY, publicArticle, searchArticles,
+  clampInt, language, loadArticle, loadBrief, loadSearch, METHODOLOGY, publicArticle,
 } from "./_lib/public-data.js";
 
-const SERVER = { name: "polyemergence", title: "Polyemergence Emerging Intelligence", version: "1.2.0" };
+const SERVER = { name: "polyemergence", title: "Polyemergence Emerging Intelligence", version: "1.3.0" };
 const PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25"];
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -20,11 +19,11 @@ const TOOLS = [
   {
     name: "search",
     title: "Search Polyemergence",
-    description: "Search Polyemergence emerging-technology news and permanent archives across eleven registered fields using English or Chinese questions, keywords or model names. Returns canonical article URLs and original sources.",
+    description: "Use 'AI news' or '最新 AI 新闻' for the ranked AI brief over 48 hours, or 'AI news today' or '今日 AI 新闻' for stories since midnight in Singapore. Other English or Chinese queries search the archive across eleven fields. Includes canonical URLs and original sources.",
     inputSchema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Keywords, company, model, person, topic, or event to search for." },
+        query: { type: "string", maxLength: 200, description: "Keywords, company, model, person, topic, or event to search for." },
         language: { type: "string", enum: ["en", "zh"], default: "en" },
         limit: { type: "integer", minimum: 1, maximum: 20, default: 10 },
       },
@@ -49,7 +48,7 @@ const TOOLS = [
   {
     name: "get_daily_brief",
     title: "Get the latest Polyemergence brief",
-    description: "Get the latest emerging-technology intelligence ranked by importance, optionally filtered by field and story angle.",
+    description: "Get recent stories ranked by importance. Use domain 'ai' for AI news and hours for a rolling window. Optionally filter by category.",
     inputSchema: {
       type: "object",
       properties: {
@@ -90,12 +89,12 @@ function toolResult(structuredContent, isError = false) {
 
 async function callTool(name, args, env, request) {
   if (name === "get_methodology") return toolResult(METHODOLOGY);
-  const payload = await loadArticles(env, request);
   const lang = language(args.language);
   if (name === "search") {
     const query = String(args.query || "").trim();
     if (!query) return toolResult({ error: "query is required" }, true);
-    const items = searchArticles(payload, query, lang, clampInt(args.limit, 10, 1, 20));
+    if (query.length > 200) return toolResult({ error: "query must be 200 characters or fewer" }, true);
+    const { items, ...context } = await loadSearch(env, request, query, lang, clampInt(args.limit, 10, 1, 20));
     const results = items.map((item) => ({
       id: item.id, title: item.title, url: item.canonical_url,
       text: item.summary,
@@ -105,10 +104,10 @@ async function callTool(name, args, env, request) {
         site_published_at: item.site_published_at, date_basis: item.date_basis, language: item.language,
       },
     }));
-    return toolResult({ results });
+    return toolResult({ results, ...context });
   }
   if (name === "fetch") {
-    const article = findArticle(payload, args.id);
+    const article = await loadArticle(env, request, args.id);
     if (!article) return toolResult({ error: "Article not found", id: String(args.id || "") }, true);
     const item = publicArticle(article, lang, true);
     return toolResult({
@@ -130,8 +129,12 @@ async function callTool(name, args, env, request) {
     });
     if (args.domain) params.set("domain", args.domain);
     if (args.category) params.set("category", args.category);
-    const result = filterArticles(payload, params);
-    return toolResult({ generated_at: payload.generated_at, window_hours: result.hours, count: result.items.length, items: result.items });
+    const result = await loadBrief(env, request, params);
+    return toolResult({
+      generated_at: result.generated_at, window_hours: result.hours, window_start: result.window_start, as_of: result.as_of,
+      domain: result.selectedDomain || null, category: result.selectedCategory || null,
+      count: result.items.length, items: result.items,
+    });
   }
   return null;
 }
@@ -169,7 +172,7 @@ export async function onRequestPost({ env, request }) {
     const protocolVersion = PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0];
     return rpcResult(id, {
       protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER,
-      instructions: "Use search for discovery, fetch for a citation-ready article, and get_daily_brief for the latest ranked emerging-technology intelligence. Cite the canonical URL for a PolyEmergence summary and source_url for the original. Only source_published_at dates the original. A first_seen date is discovery, not publication.",
+      instructions: "Use search for discovery, fetch for a citation-ready article, and get_daily_brief with domain ai for ranked AI news. Cite the canonical URL for a PolyEmergence summary and source_url for the original. When both links match, cite the original only. Only source_published_at dates the original. A first_seen date is discovery, not publication.",
     });
   }
   if (method === "tools/list") return rpcResult(id, { tools: TOOLS });

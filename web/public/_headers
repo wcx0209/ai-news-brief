@@ -52,6 +52,10 @@
 /feed-*.xml
   Cache-Control: no-cache, must-revalidate
 
+/*/fields/ai/feed.xml
+  Content-Type: application/rss+xml; charset=utf-8
+  Cache-Control: no-cache, must-revalidate
+
 /archive-sitemap.xml
   Cache-Control: no-cache, must-revalidate
 

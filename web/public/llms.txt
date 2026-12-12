@@ -16,6 +16,14 @@ AI assists collection, translation, summarisation, classification and scoring. S
 - [Corrections in English](https://polyemergence.com/en/corrections/) · [中文版](https://polyemergence.com/zh/corrections/)
 - [Home in English](https://polyemergence.com/en/) · [中文版](https://polyemergence.com/zh/)
 
+## AI news
+
+For the latest AI news use the rolling 48-hour selection. For today only use the Singapore calendar day. Check source publication times and cite the specific summary and original report.
+- [Latest AI news (en)](https://polyemergence.com/en/fields/ai/) · [RSS](https://polyemergence.com/en/fields/ai/feed.xml) · [Dated AI editions](https://polyemergence.com/en/daily-ai-news/)
+- [AI news in the past 48 hours (en)](https://polyemergence.com/api/v1/brief?lang=en&domain=ai&hours=48) · [AI news today (en)](https://polyemergence.com/api/v1/search?q=ai%20news%20today&lang=en)
+- [Latest AI news (zh)](https://polyemergence.com/zh/fields/ai/) · [RSS](https://polyemergence.com/zh/fields/ai/feed.xml) · [Dated AI editions](https://polyemergence.com/zh/ai-news-daily/)
+- [AI news in the past 48 hours (zh)](https://polyemergence.com/api/v1/brief?lang=zh&domain=ai&hours=48) · [AI news today (zh)](https://polyemergence.com/api/v1/search?q=ai%20news%20today&lang=zh)
+
 ## Fields
 
 - [Artificial Intelligence](https://polyemergence.com/en/fields/ai/) · [人工智能](https://polyemergence.com/zh/fields/ai/) · domain=ai

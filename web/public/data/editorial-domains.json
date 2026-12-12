@@ -9,7 +9,7 @@
       "order": 10,
       "label": {"en": "Artificial Intelligence", "zh": "人工智能"},
       "short_label": {"en": "AI", "zh": "人工智能"},
-      "description": {"en": "Models, companies, research, policy and social impact.", "zh": "模型、公司、研究、政策及社会影响。"},
+      "description": {"en": "AI news on models, agents, companies, research and policy.", "zh": "AI 新闻，涵盖大模型、智能体、公司、研究与政策。"},
       "source_categories": ["ai"],
       "keywords": ["artificial intelligence", "machine learning", "foundation model", "large language model", "ai agent", "人工智能", "机器学习", "大模型", "智能体"]
     },

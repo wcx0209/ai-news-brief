@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from relevance_filter import passes_source_ai_filter
 from editorial_domains import category_ids, infer_domain, match_category
-from editorial_insights import enrich_item, is_github_trending
+from editorial_insights import enrich_item, is_github_trending, live_story_domain
 from source_images import discover_images, normalize_source_url
 from content_language import safe_localized_fields
 
@@ -370,6 +370,12 @@ def merge_recent_items(current, previous, limit, max_github, max_academia,
         title = (item.get("en") or {}).get("title") or (item.get("zh") or {}).get("title") or ""
         if not passes_source_ai_filter(item.get("source") or "", title):
             continue
+        if item.get("domain") == "ai":
+            domain = live_story_domain(item)
+            if not domain:
+                continue
+            if domain != "ai":
+                item = {**item, "domain": domain}
         if item.get("source") == "GitHub Trending":
             if github_count >= max_github:
                 continue

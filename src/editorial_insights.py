@@ -14,7 +14,7 @@ import unicodedata
 from urllib.parse import urlparse
 
 from editorial_corrections import apply_reviewed_copy, reviewed_article, stored_disclosure
-from editorial_domains import domains, infer_domain
+from editorial_domains import domains, infer_domain, match_domain
 from source_catalog import load_seed_catalog
 
 
@@ -152,6 +152,27 @@ def _strip_attribution(text):
         r"^(?:According to [^\n:]{1,100}:|据[^\n：]{1,100}发布的信息：|The authors report in this preprint:|据这篇预印本作者报告：)\s*",
         "", str(text or ""), count=1,
     )
+
+
+def live_story_domain(item):
+    """Use the story itself when a mixed publisher defaults to the AI desk."""
+    domain = item.get("domain") or "ai"
+    if domain != "ai" or item.get("source") not in {"Analytics India Magazine", "GitHub AI"}:
+        return domain
+    # Ignore publisher labels, attribution prefixes and generated tags. Keep an
+    # explicit AI connection even if a specialist field is also mentioned.
+    text = " ".join(
+        _strip_attribution((item.get(locale) or {}).get(key))
+        for locale in ("en", "zh") for key in ("title", "summary", "long_summary")
+    )
+    if re.search(r"(?<![a-z0-9])(?:ai|a\.i\.|ml|llms?|gpt|agents?|agentic|copilot|codex|openai|"
+                 r"anthropic|claude|deepseek|gemini|qwen|chatgpt|chatbots?|artificial intelligence|"
+                 r"machine learning|deep learning|language models?|generative models?|neural networks?)"
+                 r"(?![a-z0-9])|人工智能|机器学习|深度学习|大模型|语言模型|智能体|神经网络", text, re.I):
+        return domain
+    # An unrelated security bulletin or business story can stay in the archive
+    # without appearing as a current AI headline.
+    return match_domain(re.sub(r"\bsatellites\b", "satellite", text, flags=re.I))
 
 
 def related_domains(item):
