@@ -7,6 +7,7 @@ import os
 import re
 import time
 
+from weekly_response_format import draft_response_format, unpack_draft
 from weekly_synthesis import SYNTHESIS_PROMPT, validate_synthesis
 from model_json import MAX_RESPONSE_CHARS, parse_json_response
 
@@ -289,10 +290,18 @@ class CloudGemini:
         record = {'purpose': purpose}
         self.calls.append(record)
         self._last_request = time.monotonic()
+        paired = purpose in {"draft", "bounded_revision"}
+        response_format = {"type": "json_object"}
+        if paired:
+            packet = payload if purpose == "draft" else payload["evidence_packet"]
+            response_format = draft_response_format(packet)
+            system += ("\nUse the response schema for serialization: write each event once, with each prose "
+                       "field containing zh and en. Cite each source once for both translations. Return only "
+                       "the schema object without a language wrapper. All editorial requirements still apply.")
         response = self.client.chat.completions.create(
             model=self.model, messages=[{'role': 'system', 'content': system},
                                         {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}],
-            temperature=0.2, response_format={'type': 'json_object'}, max_tokens=10000, timeout=180)
+            temperature=0.2, response_format=response_format, max_tokens=10000, timeout=180)
         if response.usage:
             record['usage'] = {'input_tokens': response.usage.prompt_tokens,
                                'output_tokens': response.usage.completion_tokens,
@@ -310,7 +319,15 @@ class CloudGemini:
             raise ValueError('weekly_cloud_output_truncated')
         if choice.finish_reason != 'stop':
             raise ValueError('weekly_cloud_output_incomplete')
-        return parse_json_response(content)
+        parsed = parse_json_response(content)
+        if paired:
+            draft = unpack_draft(parsed)
+            # Recovery expects the publication representation. Preserve the actual
+            # provider text separately for reproducible format diagnostics.
+            self.raw_responses[-1]["provider_text"] = content
+            self.raw_responses[-1]["text"] = json.dumps(draft, ensure_ascii=False)
+            return draft
+        return parsed
 
 
 def validate_editorial_audit(audit, packet):

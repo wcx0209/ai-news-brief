@@ -339,6 +339,27 @@ class WeeklyGenerationTests(unittest.TestCase):
             generation.generate_review(plan(), self.issue, call)
         self.assertEqual(call.call_count, 3)
 
+    def test_paired_cloud_draft_preserves_exact_bilingual_citations_and_selection(self):
+        from weekly_response_format import draft_response_format, unpack_draft
+        packet = self.packet
+        expected = draft(packet)
+        def pair(zh, en):
+            if isinstance(zh, dict):
+                return {key: (zh[key] if key in {'support', 'event_id', 'evidence_ids'} else pair(value, en[key]))
+                        for key, value in zh.items()}
+            if isinstance(zh, list):
+                return [pair(left, right) for left, right in zip(zh, en)]
+            return {'zh': zh, 'en': en}
+        wire = pair(expected['zh'], expected['en'])
+        self.assertEqual(unpack_draft(wire), expected)
+        generation._validate_new_draft(unpack_draft(wire), packet)
+        fmt = draft_response_format(packet)
+        self.assertEqual(fmt['type'], 'json_schema')
+        properties = fmt['json_schema']['schema']['properties']
+        self.assertEqual(properties['main_events']['minItems'], len(packet['main_events']))
+        self.assertEqual(properties['main_events']['items']['properties']['evidence_ids']['items']['enum'],
+                         packet['allowed_evidence_ids'])
+
     def test_cloud_client_has_a_four_attempt_cap_and_no_sdk_retries(self):
         sdk = MagicMock()
         response = MagicMock()

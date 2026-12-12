@@ -98,18 +98,18 @@ class WeeklyCloudResponseTests(unittest.TestCase):
     def test_successful_fence_is_retained_verbatim_before_parse(self):
         text = '```json\n{"actual":"claim"}\n```'
         self.response.choices[0].message.content = text
-        self.assertEqual(self.client('fixture', {}, 'draft'), {'actual': 'claim'})
+        self.assertEqual(self.client('fixture', {}, 'automated_editorial_check'), {'actual': 'claim'})
         self.assertEqual(self.client.raw_responses,
-                         [{'purpose': 'draft', 'text': text, 'finish_reason': 'stop'}])
+                         [{'purpose': 'automated_editorial_check', 'text': text, 'finish_reason': 'stop'}])
         self.assert_response_metadata_preserved()
 
     def test_invalid_json_retains_exact_paid_output_without_new_request(self):
         text = '{"actual":"claim",}'
         self.response.choices[0].message.content = text
         with self.assertRaisesRegex(ValueError, 'model_json_invalid_json'):
-            self.client('fixture', {}, 'draft')
+            self.client('fixture', {}, 'automated_editorial_check')
         self.assertEqual(self.client.raw_responses,
-                         [{'purpose': 'draft', 'text': text, 'finish_reason': 'stop'}])
+                         [{'purpose': 'automated_editorial_check', 'text': text, 'finish_reason': 'stop'}])
         self.assert_response_metadata_preserved()
 
     def test_nonstring_and_oversize_are_not_forwarded_to_private_artifact(self):
@@ -120,7 +120,7 @@ class WeeklyCloudResponseTests(unittest.TestCase):
                 self.sdk.OpenAI.return_value.chat.completions.create.reset_mock()
                 self.response.choices[0].message.content = value
                 with self.assertRaisesRegex(ValueError, 'weekly_cloud_(response_must_be_text|raw_response_too_large)'):
-                    self.client('fixture', {}, 'draft')
+                    self.client('fixture', {}, 'automated_editorial_check')
                 self.assertEqual(self.client.raw_responses, [])
                 self.assert_response_metadata_preserved()
 
@@ -132,7 +132,7 @@ class WeeklyCloudResponseTests(unittest.TestCase):
                 self.response.choices[0].finish_reason = reason
                 self.response.choices[0].message.content = '{"partial":"text"}'
                 with self.assertRaisesRegex(ValueError, 'weekly_cloud_output_(truncated|incomplete)'):
-                    self.client('fixture', {}, 'draft')
+                    self.client('fixture', {}, 'automated_editorial_check')
                 self.assertEqual(self.client.raw_responses[0]['finish_reason'], reason)
 
     def test_four_calls_and_four_raw_responses_remain_the_absolute_bound(self):
