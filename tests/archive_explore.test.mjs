@@ -16,17 +16,22 @@ function element(extra = {}) {
   };
 }
 
-function fixture({ url = "https://polyemergence.com/en/archive/fields/ai/", locale = "en", size = 40, data, loading = false, navigator } = {}) {
+function fixture({ url = "https://polyemergence.com/en/archive/fields/ai/", locale = "en", size = 40, data, loading = false, navigator, indexRows } = {}) {
   const query = element(), month = element(), tag = element(), reset = element();
-  const form = element({ querySelector: selector => ({ '[name="q"]': query, '[name="month"]': month, '[name="tag"]': tag, "[data-archive-reset]": reset }[selector]) });
+  const form = element({ dataset: indexRows ? {searchIndex: "/en/archive/fields/ai/search-index.json", totalStories: "41"} : {}, querySelector: selector => ({ '[name="q"]': query, '[name="month"]': month, '[name="tag"]': tag, "[data-archive-reset]": reset }[selector]) });
   const count = element(), empty = element({ hidden: true }), more = element({ hidden: true });
   const entries = (data || Array.from({ length: size }, (_, index) => ({ search: `Story ${index} AI 中文`, tags: JSON.stringify(index % 2 ? ["Models"] : ["Research"]), month: index % 2 ? "2026-10" : "2026-11" })))
     .map(dataset => element({ dataset }));
   const localeLink = element({ href: "https://polyemergence.com/zh/archive/fields/ai/" });
+  const makeNode = () => ({children: [], append(...nodes) { this.children.push(...nodes); }});
+  const searchResults = { replaceChildren(node) { this.children = node.children; } };
+  const pager = element();
+  const requests = [];
   const handlers = new Map(), windowHandlers = new Map(), events = [], historyCalls = [], timers = new Map();
   const document = {
     readyState: loading ? "loading" : "complete", documentElement: { dataset: { locale }, lang: locale },
-    querySelector: selector => ({ "[data-archive-filters]": form, "[data-archive-count]": count, "[data-archive-empty]": empty, "[data-archive-more]": more }[selector]),
+    createDocumentFragment: makeNode, createElement: makeNode,
+    querySelector: selector => ({ "[data-archive-pages]": pager, "[data-archive-search-results]": searchResults, "[data-archive-filters]": form, "[data-archive-count]": count, "[data-archive-empty]": empty, "[data-archive-more]": more }[selector]),
     querySelectorAll: selector => selector === "[data-archive-entry]" ? entries : selector === "[data-archive-locale]" ? [localeLink] : [],
     addEventListener(name, callback) { handlers.set(name, [...(handlers.get(name) || []), callback]); },
     dispatchEvent(event) { events.push(event); (handlers.get(event.type) || []).forEach(callback => callback(event)); }
@@ -38,12 +43,16 @@ function fixture({ url = "https://polyemergence.com/en/archive/fields/ai/", loca
     clearTimeout(id) { timers.delete(id); },
     window: { addEventListener(name, callback) { windowHandlers.set(name, callback); } }
   });
+  if (indexRows) context.fetch = async url => {
+    requests.push(url);
+    return {ok: true, json: async () => indexRows};
+  };
   context.history = {
     pushState(_, __, next) { historyCalls.push(["push", next]); context.location = new URL(next); },
     replaceState(_, __, next) { historyCalls.push(["replace", next]); context.location = new URL(next); }
   };
   vm.runInContext(source, context);
-  return { context, document, query, month, tag, reset, form, count, empty, more, entries, localeLink, events, timers, historyCalls,
+  return { context, document, requests, pager, searchResults, query, month, tag, reset, form, count, empty, more, entries, localeLink, events, timers, historyCalls,
     visible: () => entries.filter(entry => !entry.hidden),
     flush() { const pending = [...timers.values()]; timers.clear(); pending.forEach(value => value.callback()); },
     click(link, extra = {}) { const event = { button: 0, target: { closest: () => link }, preventDefault() { this.defaultPrevented = true; }, ...extra }; document.dispatchEvent({ type: "click", ...event }); return event; },
@@ -62,8 +71,29 @@ test("enhancement paginates existing server HTML at 18 without fetching, then lo
   page.more.emit("click");
   assert.equal(page.visible().length, 40);
   assert.equal(page.more.hidden, true);
-  assert.doesNotMatch(source, /\bfetch\s*\(/);
+  assert.equal(page.context.fetch, undefined, "unfiltered browsing did not need a network fetch");
   assert.doesNotMatch(source, /\.focus\s*\(/);
+});
+
+test("field pagination uses a shared search index on demand and returns an off-page archive link", async () => {
+  const url = "/en/archive/2026/10/01/off-page/";
+  const rows = [{url, title: "Older network discovery", source: "Lab", tags: ["networks"], month: "2026-10",
+    date: "2026-10-01", summary: "Signal from another page", excerpt: "Signal from another page"}];
+  const page = fixture({size: 36, indexRows: rows, url: "https://polyemergence.com/en/archive/fields/ai/page/2/"});
+  assert.equal(page.requests.length, 0);
+  assert.equal(page.visible().length, 36);
+  page.query.value = "network discovery";
+  page.form.emit("submit");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.requests.length, 1);
+  assert.equal(page.visible().length, 0);
+  assert.equal(page.pager.hidden, true);
+  assert.equal(page.searchResults.children[0].children[0].children[1].children[0].href, "https://polyemergence.com" + url);
+  assert.match(page.count.textContent, /1 result/);
+  page.reset.emit("click");
+  assert.equal(page.visible().length, 36);
+  assert.equal(page.searchResults.hidden, true);
+  assert.equal(page.pager.hidden, false);
 });
 
 test("Unicode search is debounced, respects composition, ANDs terms and uses textContent for counts", () => {
@@ -219,4 +249,34 @@ test("AI referrals use known hosts or tagged direct landings, not lookalikes or 
   assert.equal(events("https://chatgpt.com.evil.example/").length, 0);
   assert.equal(events("https://polyemergence.com/zh/", "?utm_source=chatgpt.com").length, 0);
   assert.equal(events("https://www.google.com/search").length, 0);
+});
+
+test("language redirect carries only the entry origin once and old share links use referral", async () => {
+  const redirect = await readFile(new URL("../web/public/locale-redirect.js", import.meta.url), "utf8");
+  const values = new Map();
+  const sessionStorage = {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)};
+  const root = new URL("https://polyemergence.com/?hello=1#brief");
+  let destination;
+  root.replace = path => { destination = new URL(path, root); };
+  vm.runInNewContext(redirect, {sessionStorage, localStorage:{getItem:() => "zh"}, navigator:{}, location:root,
+    document:{referrer:"https://chatgpt.com/c/private-conversation"}, Date, URL});
+  assert.equal(destination.href, "https://polyemergence.com/zh/?hello=1#brief");
+  assert.doesNotMatch([...values.values()].join(""), /private-conversation/);
+  function landing(location, referrer) {
+    const calls = [];
+    const window = {location, gtag:(...args) => calls.push(args), setInterval(){}, addEventListener(){}};
+    const document = {referrer, documentElement:{dataset:{}, lang:"zh"}, createElement:() => ({}),
+      head:{appendChild(){}}, addEventListener(){}};
+    vm.runInNewContext(analytics, {document, window, sessionStorage, Date, URL});
+    return calls;
+  }
+  const calls = landing(destination, root.href);
+  assert.equal(calls.filter(call => call[1] === "ai_referral").length, 1);
+  assert.equal(calls.find(call => call[0] === "config")[2].page_referrer, "https://chatgpt.com/");
+  assert.equal(landing(destination, root.href).filter(call => call[1] === "ai_referral").length, 0);
+  const oldShare = new URL("https://polyemergence.com/en/archive/1/?utm_source=share&utm_medium=organic&utm_campaign=article");
+  const cfg = landing(oldShare, "").find(call => call[0] === "config")[2];
+  assert.equal(cfg.campaign_medium, "referral");
+  assert.match(cfg.page_location, /utm_medium=referral/);
 });

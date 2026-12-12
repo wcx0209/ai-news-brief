@@ -10,6 +10,8 @@ from collections.abc import Mapping
 import re
 from unicodedata import normalize
 
+from editorial_corrections import reviewed_article
+
 
 _HYDROGEN_ID = "ef947a5d-9a1d-4aaf-a3a3-fad2dc5bef6a"
 _HYDROGEN_SOURCE = "https://deepmind.google/blog/introducing-gemini-4-hydrogen/"
@@ -113,7 +115,13 @@ def article_search_context(record, locale):
         return None
     profile = _HYDROGEN[locale]
     sources = [_text(text.get(key)) for key in ("summary", "full")]
-    if not all(
+    revised = reviewed_article(record).get(locale, {})
+    # The same reviewed release underlies both the original and the amended copy.
+    reviewed_full = _text(revised.get("full"))
+    has_reviewed_revision = bool(reviewed_full and sources[1].endswith(reviewed_full)
+                                and _text(revised.get("summary")) in sources[0]
+                                and (record.get("evidence") or {}).get("reviewed_at"))
+    if not has_reviewed_revision and not all(
         any(_contains_sentence(source, profile[key]) for source in sources)
         for key in ("identity_evidence", "search_evidence")
     ):

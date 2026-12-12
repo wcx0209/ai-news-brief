@@ -39,8 +39,15 @@
       return { node, search: normalise(node.dataset.search), tags, month: node.dataset.month || "" };
     });
     const months = new Set(entries.map(entry => entry.month).filter(value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value)));
+    Array.from(month.options || []).forEach(option => { if (option.value) months.add(option.value); });
+    const searchIndex = form.dataset.searchIndex;
+    const searchResults = document.querySelector("[data-archive-search-results]");
+    const pageLinks = document.querySelector("[data-archive-pages]");
+    let indexedEntries = null;
+    let pendingIndex;
+    let requestNumber = 0;
     const chinese = (document.documentElement.dataset.locale || document.documentElement.lang || "").startsWith("zh");
-    const domain = (location.pathname.match(/\/archive\/fields\/([a-z][a-z0-9_]*)\/?$/) || [])[1] || "";
+    const domain = (location.pathname.match(/\/archive\/fields\/([a-z][a-z0-9_]*)(?:\/page\/\d+)?\/?$/) || [])[1] || "";
     let state = { q: "", tag: "", month: "" };
     let limit = PAGE_SIZE;
     let timer;
@@ -66,15 +73,72 @@
       });
     }
 
+    function loadIndex() {
+      if (!pendingIndex) {
+        pendingIndex = fetch(searchIndex, { credentials: "same-origin" })
+          .then(response => {
+            if (!response.ok) throw new Error("Archive search unavailable");
+            return response.json();
+          })
+          .then(rows => {
+            indexedEntries = rows.map(row => ({
+              row, tags: row.tags.map(normaliseTag), month: row.month,
+              search: normalise([row.title, row.summary, row.source, ...row.tags].join(" "))
+            }));
+          })
+          .catch(error => { pendingIndex = null; throw error; });
+      }
+      return pendingIndex;
+    }
+
+    function renderSearchResults(matches) {
+      const fragment = document.createDocumentFragment();
+      for (const { row } of matches) {
+        const path = new URL(row.url, location.origin);
+        if (path.origin !== location.origin || !/^\/(en|zh)\/archive\/\d{4}\/\d{2}\/\d{2}\/[a-zA-Z0-9_-]+\/$/.test(path.pathname)) continue;
+        const item = document.createElement("article");
+        item.className = "archive-explore-card";
+        const copy = document.createElement("div");
+        copy.className = "archive-explore-copy";
+        const meta = document.createElement("p");
+        meta.className = "archive-card-meta";
+        meta.textContent = row.date + " · " + row.source;
+        const heading = document.createElement("h2");
+        const link = document.createElement("a");
+        link.href = path.href;
+        link.textContent = row.title;
+        heading.append(link);
+        const excerpt = document.createElement("p");
+        excerpt.className = "archive-card-excerpt";
+        excerpt.textContent = row.excerpt;
+        copy.append(meta, heading, excerpt);
+        item.append(copy);
+        fragment.append(item);
+      }
+      searchResults.replaceChildren(fragment);
+    }
+
     function render() {
       const terms = normalise(state.q).split(" ").filter(Boolean);
       const selectedTag = normaliseTag(state.tag);
-      const matches = entries.filter(entry => (!state.month || entry.month === state.month)
+      const useIndex = Boolean(searchIndex && indexedEntries && (state.q || state.tag || state.month));
+      const matches = (useIndex ? indexedEntries : entries).filter(entry => (!state.month || entry.month === state.month)
         && (!selectedTag || entry.tags.includes(selectedTag)) && terms.every(term => entry.search.includes(term)));
-      const visible = new Set(matches.slice(0, limit));
+      const browsingPage = Boolean(searchIndex && !state.q && !state.tag && !state.month);
+      const displayed = browsingPage ? matches : matches.slice(0, limit);
+      const visible = new Set(displayed);
+      if (searchResults) {
+        searchResults.hidden = !useIndex;
+        if (useIndex) renderSearchResults(displayed);
+      }
+      if (pageLinks) pageLinks.hidden = useIndex;
       entries.forEach(entry => { entry.node.hidden = !visible.has(entry); });
-      const shown = Math.min(limit, matches.length);
+      const shown = displayed.length;
       count.textContent = chinese ? `共 ${matches.length} 条，已显示 ${shown} 条` : `${matches.length} ${matches.length === 1 ? "result" : "results"} · ${shown} shown`;
+      if (browsingPage) {
+        const total = form.dataset.totalStories;
+        count.textContent = chinese ? `本页 ${shown} 条，领域共 ${total} 条` : `${shown} on this page · ${total} stories in this field`;
+      }
       if (state.tag) count.textContent += ` · #${state.tag}`;
       count.setAttribute("aria-live", "polite");
       empty.hidden = matches.length !== 0;
@@ -92,11 +156,26 @@
         const url = stateUrl(state);
         if (url.href !== location.href) history[historyMode === "push" ? "pushState" : "replaceState"](null, "", url.href);
       }
-      const results = render();
-      if (changed && reason) document.dispatchEvent(new CustomEvent("polyemergence:archive-filter", { detail: {
-        filter_type: reason, search_active: Boolean(state.q), tag_active: Boolean(state.tag),
-        month: state.month, result_count: results, archive_domain: domain,
-      } }));
+      const attempt = ++requestNumber;
+      function finish() {
+        if (attempt !== requestNumber) return;
+        const results = render();
+        if (changed && reason) document.dispatchEvent(new CustomEvent("polyemergence:archive-filter", { detail: {
+          filter_type: reason, search_active: Boolean(state.q), tag_active: Boolean(state.tag),
+          month: state.month, result_count: results, archive_domain: domain,
+        } }));
+      }
+      if (searchIndex && (state.q || state.tag || state.month) && !indexedEntries) {
+        count.textContent = chinese ? "正在搜索整个领域…" : "Searching this field…";
+        more.hidden = true;
+        loadIndex().then(finish, () => {
+          if (attempt !== requestNumber) return;
+          render();
+          count.textContent += chinese ? " · 全领域搜索暂不可用，当前仅显示本页结果" : " · Field search unavailable; showing matches on this page";
+        });
+      } else {
+        finish();
+      }
     }
 
     function controls() {

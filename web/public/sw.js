@@ -68,7 +68,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (url.pathname.startsWith("/data/")) {
+  if (url.pathname.startsWith("/data/") || /^\/(?:en|zh)\/archive\/fields\/[a-z_]+\/search-index\.json$/.test(url.pathname)) {
     event.respondWith(freshDataFirst(request));
     return;
   }
@@ -78,7 +78,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (["/app.js", "/share.js", "/styles.css", "/archive.css", "/weekly.css", "/archive-explore.js", "/archive-media.js", "/analytics.js", "/manifest.webmanifest"].includes(url.pathname) || url.pathname.startsWith("/assets/weekly/")) {
+  if (["/locale-redirect.js", "/app.js", "/share.js", "/styles.css", "/archive.css", "/weekly.css", "/archive-explore.js", "/archive-media.js", "/analytics.js", "/manifest.webmanifest"].includes(url.pathname) || url.pathname.startsWith("/assets/weekly/")) {
     event.respondWith(networkFirst(request, url.pathname));
     return;
   }

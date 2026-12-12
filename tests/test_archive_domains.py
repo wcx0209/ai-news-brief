@@ -415,7 +415,7 @@ The last sentence is still here.'''
         self.assertIn('/archive.css?v=11', page)
         self.assertIn('<script defer src="/archive-media.js?v=4"></script>', page)
         listing = archive.page_shell("en", "Title", "Description", archive.SITE + "/en/archive/", archive.SITE + "/zh/archive/", "Body")
-        self.assertIn('/archive-explore.js?v=1', listing)
+        self.assertIn('/archive-explore.js?v=c115baaa6a34', listing)
         styles = (ROOT / "web/public/archive.css").read_text()
         self.assertRegex(styles, r'\.archive-prose\s*\{[^}]*max-width:\s*760px')
         self.assertRegex(styles, r'\.archive-prose\s*\{[^}]*font-size:\s*16px;\s*line-height:\s*1\.78')

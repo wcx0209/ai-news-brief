@@ -77,6 +77,7 @@ def load_cloud_archive(issue):
 
 def prepare_records(rows, archives=None):
     from editorial_domains import domains, infer_domain
+    from editorial_corrections import apply_reviewed_copy, reviewed_article
     from editorial_insights import evidence_type
     from relevance_filter import passes_source_ai_filter
     from source_images import normalize_source_url
@@ -115,6 +116,7 @@ def prepare_records(rows, archives=None):
             record[locale] = {'title': row.get('title_' + locale) or row.get('title') or '',
                               'summary': row.get('summary_' + locale) or '',
                               'full': row.get('long_summary_' + locale) or ''}
+        apply_reviewed_copy(record, reviewed_article(record))
         record['source_type'] = evidence_type(record)
         records.append(record)
     return records, rejected

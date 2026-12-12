@@ -119,24 +119,47 @@ export function filterArticles(payload, params, { defaultHours = 48 } = {}) {
   return { lang, selectedCategory, selectedDomain, limit, hours, items };
 }
 
+function normalizeSearch(value) {
+  return value.normalize("NFKC").replace(/[‐‑‒–—−]/gu, "-").toLowerCase();
+}
+
+const QUESTION_WORDS = new Set(
+  "a an the and of to in on at for from with about is are was were did does do can has have what which who how when why please tell me new announce announced features".split(" ")
+);
+
+function queryTerms(query) {
+  const text = normalizeSearch(String(query || "").slice(0, 200))
+    .replace(/请问|我想知道|有哪些|有什么|是什么|怎么样|如何|什么|哪些|的新功能|新功能|发布了什么|介绍一下/gu, " ")
+    .replace(/(\p{Script=Han}+)/gu, " $1 ");
+  const words = text.match(/c(?:\+\+|#)(?![\p{L}\p{N}])|[\p{L}\p{N}]+(?:[.#+_-][\p{L}\p{N}]+)*/gu) || [];
+  return [...new Set(words.filter(word => !QUESTION_WORDS.has(word)))].slice(0, 12);
+}
+
 function searchableText(article, lang) {
   const primary = article[lang] || {};
   const secondary = article[lang === "en" ? "zh" : "en"] || {};
-  return [
+  return normalizeSearch([
     primary.title, primary.summary, primary.full_summary,
     secondary.title, article.source, article.domain, article.category, ...(article.tags || []),
-  ].join(" ").toLocaleLowerCase();
+  ].join(" "));
 }
 
 export function searchArticles(payload, query, locale = "en", limit = 10) {
   const lang = language(locale);
-  const terms = String(query || "").trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean).slice(0, 12);
+  const terms = queryTerms(query);
   if (!terms.length) return [];
+  // Match full version numbers, so 6.3 does not match 6.30 or 6.3.1.
+  const matchers = terms.map(term => {
+    if (!/\d$/u.test(term)) return text => text.includes(term);
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(escaped + "(?![\\d]|\\.\\d)", "u");
+    return text => pattern.test(text);
+  });
   return (payload.items || [])
     .map((article) => {
       const haystack = searchableText(article, lang);
-      if (!terms.every((term) => haystack.includes(term))) return null;
-      const title = (article[lang]?.title || "").toLocaleLowerCase();
+      if (!matchers.every(matches => matches(haystack))) return null;
+      const title = normalizeSearch(article[lang]?.title || "");
       const matches = terms.reduce((sum, term) => sum + (title.includes(term) ? 4 : 1), 0);
       return { article, rank: matches * 1000 + Number(article.importance || 0) };
     })

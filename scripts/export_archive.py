@@ -33,6 +33,7 @@ from article_search_context import article_search_context
 
 SITE = "https://polyemergence.com"
 LOCAL_TZ = ZoneInfo("Asia/Singapore")
+FIELD_PAGE_SIZE = 36
 CATEGORY_ORDER = category_ids()
 CATEGORIES = set(CATEGORY_ORDER)
 CATEGORY_LABELS = {locale: category_labels(locale) for locale in ("en", "zh")}
@@ -413,8 +414,10 @@ def field_path(locale, domain):
     return f"/{locale}/fields/{domain}/"
 
 
-def archive_field_path(locale, domain, tag=None):
+def archive_field_path(locale, domain, tag=None, *, page=1):
     path = f"/{locale}/archive/fields/{domain}/"
+    if page > 1:
+        path += f"page/{page}/"
     return path + ("?" + urlencode({"tag": normalize_tag(tag)}) if tag else "")
 
 
@@ -467,6 +470,8 @@ def content_type(record, locale):
 
 
 def source_type(record, locale):
+    if evidence_type(record) in {"sponsored_commentary", "sponsored_content"}:
+        return "Sponsored content" if locale == "en" else "赞助内容"
     if evidence_type(record) == "official_release":
         return "First-party / official source" if locale == "en" else "第一方／官方来源"
     host = (urlparse(record["url"]).hostname or "").lower()
@@ -805,11 +810,11 @@ def page_shell(locale, title, description, canonical, alternate, body, structure
     fields_current = ' aria-current="page"' if f"/{locale}/fields/" in current_path else ""
     archive_current = ' aria-current="page"' if f"/{locale}/archive/" in current_path else ""
     body_class = ' class="archive-detail"' if og_type == "article" else ""
-    media_script = '<script defer src="/archive-media.js?v=4"></script><script defer src="/archive-explore.js?v=1"></script>'
+    media_script = '<script defer src="/archive-media.js?v=4"></script><script defer src="/archive-explore.js?v=c115baaa6a34"></script>'
     return f'''<!doctype html>
 <html lang="{c['lang']}" data-locale="{locale}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script defer src="/analytics.js?v=3db873b88995"></script><script defer src="/share.js?v=20261109-1"></script><title>{esc(title)}</title>
+<script defer src="/analytics.js?v=2c6c0abf0b6b"></script><script defer src="/share.js?v=20261109-1"></script><title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}"><meta name="robots" content="{'index,follow,max-snippet:-1,max-image-preview:large' if indexable else 'noindex,follow'}">
 <link rel="canonical" href="{esc(canonical)}"><link rel="alternate" hreflang="{c['lang']}" href="{esc(canonical)}">
 <link rel="alternate" hreflang="{COPY[other]['lang']}" href="{esc(alternate)}"><link rel="alternate" hreflang="x-default" href="{esc(canonical if locale == 'en' else alternate)}">
@@ -883,13 +888,14 @@ def story_html(record, locale, detail=False):
     day = record["published"].astimezone(LOCAL_TZ).date()
     domain = record_domain(record)
     field_label = DOMAIN_REGISTRY[domain]["label"][locale]
-    share_url = f"{SITE}{article_path(locale, day, record)}?utm_source=share&amp;utm_medium=organic&amp;utm_campaign=article"
+    share_url = f"{SITE}{article_path(locale, day, record)}?utm_source=share&amp;utm_medium=referral&amp;utm_campaign=article"
     share_summary = re.sub(r"\s+", " ", clean_text(text["summary"] or text["full"])).strip()[:180]
     heading = "h1" if detail else "h2"
     detail_title = search_context["seo_title"] if search_context else clean_text(text["title"])
     title_html = esc(detail_title) if detail else f'<a href="{article_path(locale, day, record)}">{esc(clean_text(text["title"]))}</a>'
     evidence_labels = {
         "official_release": ("Official release", "官方发布"), "preprint": ("Preprint", "预印本"),
+        "sponsored_commentary": ("Sponsored opinion", "赞助观点"), "sponsored_content": ("Sponsored content", "赞助内容"),
         "research_paper": ("Research paper", "研究论文"), "media_report": ("Media report", "媒体报道"),
         "interview": ("Interview", "访谈"), "open_source": ("Open source", "开源项目"), "unknown": ("Source type unconfirmed", "信源类型待确认"),
         "laboratory": ("Laboratory result", "实验室结果"), "demonstration": ("Demonstration", "演示"),
@@ -1118,6 +1124,11 @@ def source_citation(record):
     source = clean_text(record.get("source") or "")
     if source and source not in {"Unknown source", "Original source"} and not is_trending(record):
         work["publisher"] = {"@type": "Organization", "name": source}
+    evidence = record.get("evidence") or {}
+    if evidence.get("author"):
+        work["author"] = {"@type": "Person", "name": evidence["author"]}
+    if evidence.get("sponsor"):
+        work["sponsor"] = {"@type": "Organization", "name": evidence["sponsor"]}
     published = record.get("source_published")
     if published and not is_trending(record) and record.get("date_basis") not in {"first_seen", "archive_date"}:
         work["datePublished"] = published.isoformat()
@@ -1163,7 +1174,7 @@ def render_article(output, locale, record, records=None):
         **({"image": [schema_image]} if schema_image != "#" else {}),
         "@id": canonical + "#" + anchor_for(record),
         "datePublished": site_time.isoformat(),
-        "dateModified": site_time.isoformat(), "inLanguage": c["lang"],
+        "dateModified": (record.get("evidence") or {}).get("reviewed_at") or site_time.isoformat(), "inLanguage": c["lang"],
         "articleSection": CATEGORY_LABELS[locale][record["category"]],
         "about": {"@type": "Thing", "name": field_label, "url": SITE + field_path(locale, domain)},
         "keywords": record["tags"],
@@ -1264,19 +1275,18 @@ def render_indexes(output, locale, grouped):
 
 
 def render_archive_field(output, locale, domain, records):
-    """Small static field collections: no public-corpus download or tag pages."""
+    """Publish crawlable field pages and a search index loaded only on filter use."""
     other = "zh" if locale == "en" else "en"
     field = DOMAIN_REGISTRY[domain]
     label = field["label"][locale]
     ordered = sorted(records, key=lambda item: (display_date(item)[0] or item["published"], item["importance"], str(item["id"])), reverse=True)
-    canonical = SITE + archive_field_path(locale, domain)
-    alternate = SITE + archive_field_path(other, domain)
     title = f"{label} Archive" if locale == "en" else f"{label}历史报道"
     description = f"Explore {label} coverage by topic, keyword and publication date." if locale == "en" else f"按主题、关键词和发布时间探索{label}历史报道。"
     chips = "".join(f'<a data-archive-tag href="{esc(archive_field_path(locale, domain, topic["tag"]))}">{esc(topic["label"])} <span>{topic["count"]}</span></a>' for topic in topic_labels(ordered))
     months = sorted({(display_date(record)[0] or record["published"]).astimezone(LOCAL_TZ).strftime("%Y-%m") for record in ordered}, reverse=True)
     options = "".join(f'<option value="{month}">{month}</option>' for month in months)
     cards = []
+    search_rows = []
     for pos, record in enumerate(ordered):
         day = record["published"].astimezone(LOCAL_TZ).date()
         published, first_seen = display_date(record)
@@ -1288,6 +1298,9 @@ def render_archive_field(output, locale, domain, records):
         search = " ".join([record[locale]["title"], record[locale]["summary"], record["source"], *record["tags"]])
         date_text = date.strftime("%Y-%m-%d") if date else ("Date unknown" if locale == "en" else "时间未知")
         date_text = (("First seen " if locale == "en" else "首次发现 ") if first_seen else "") + date_text
+        search_rows.append({"url": article_path(locale, day, record), "title": clean_text(record[locale]["title"]),
+                            "source": record["source"], "date": date_text, "month": month, "tags": tags,
+                            "summary": record[locale]["summary"], "excerpt": excerpt})
         cards.append(f'''<article class="archive-explore-card{' is-featured' if pos == 0 else ''}" data-archive-entry data-search="{esc(search)}" data-tags="{esc(json.dumps(tags, ensure_ascii=False))}" data-month="{month}">{archive_thumbnail(record, 'archive-explore-image', locale)}<div class="archive-explore-copy"><p class="archive-card-meta">{esc(date_text)} · {esc(record['source'])}</p><h2><a href="{article_path(locale, day, record)}">{esc(clean_text(record[locale]['title']))}</a></h2><p class="archive-card-excerpt">{esc(excerpt)}</p><a class="archive-summary-link" href="{article_path(locale, day, record)}">{'Read the brief' if locale == 'en' else '阅读简报'} →</a></div></article>''')
     search_label = "Search this field" if locale == "en" else "在此领域内搜索"
     month_label = "Publication month" if locale == "en" else "发布月份"
@@ -1298,11 +1311,41 @@ def render_archive_field(output, locale, domain, records):
         days = {r["published"].astimezone(LOCAL_TZ).date() for r in edition_stories(ordered)}
         recent = edition_links(locale, days)
     all_fields = "Choose another field" if locale == "en" else "选择其他领域"
-    body = f'''<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]['archive']}</p><h1>{esc(label)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/archive/">← {all_fields}</a><a href="{field_path(locale, domain)}">{'Latest coverage' if locale == 'en' else '最新简报'} →</a></nav>{recent}<section class="archive-browser" data-archive-browser><form class="archive-controls" data-archive-filters action="{archive_field_path(locale, domain)}" method="get"><label>{search_label}<input type="search" name="q" placeholder="{search_label}" maxlength="160" autocomplete="off"></label><label>{month_label}<select name="month"><option value="">{all_months}</option>{options}</select></label><input type="hidden" name="tag" value=""><button type="submit">{'Search' if locale == 'en' else '搜索'}</button><button type="button" data-archive-reset>{reset}</button></form><nav class="archive-topic-links" aria-label="{'Explore recurring topics' if locale == 'en' else '探索已有主题'}">{chips}</nav><p class="archive-results-count" data-archive-count aria-live="polite" aria-atomic="true">{len(ordered)} {'stories' if locale == 'en' else '条历史报道'}</p><p class="archive-filter-note">{'Topics link related coverage, not verified causal connections.' if locale == 'en' else '主题关联用于发现相关报道，不代表已证实的因果关系。'}</p><div class="archive-explore-list">{"".join(cards)}</div><p data-archive-empty {'hidden' if ordered else ''}>{'No matching stories yet. Clear filters or choose another field.' if locale == 'en' else '暂无符合条件的报道，可清除筛选或选择其他领域。'}</p><button type="button" class="archive-load-more" data-archive-more hidden>{'Show more stories' if locale == 'en' else '查看更多报道'}</button></section>'''
-    structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": title, "description": description, "url": canonical, "inLanguage": COPY[locale]["lang"], "mainEntity": {"@type": "ItemList", "numberOfItems": len(ordered), "itemListElement": [{"@type": "ListItem", "position": index, "url": SITE + article_path(locale, item["published"].astimezone(LOCAL_TZ).date(), item), "name": clean_text(item[locale]["title"])} for index, item in enumerate(ordered, 1)]}}
-    path = output / archive_field_path(locale, domain).lstrip("/") / "index.html"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(page_shell(locale, f"{title} | {COPY[locale]['brand']}", description, canonical, alternate, body, structured), encoding="utf-8")
+    pages = max(1, (len(ordered) + FIELD_PAGE_SIZE - 1) // FIELD_PAGE_SIZE)
+    directory = output / archive_field_path(locale, domain).lstrip("/")
+    directory.mkdir(parents=True, exist_ok=True)
+    index_attr = ""
+    if pages > 1:
+        index_path = archive_field_path(locale, domain) + "search-index.json"
+        (directory / "search-index.json").write_text(json.dumps(search_rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        index_attr = f' data-search-index="{index_path}" data-total-stories="{len(ordered)}"'
+    for page in range(1, pages + 1):
+        start = (page - 1) * FIELD_PAGE_SIZE
+        chunk = ordered[start:start + FIELD_PAGE_SIZE]
+        canonical = SITE + archive_field_path(locale, domain, page=page)
+        alternate = SITE + archive_field_path(other, domain, page=page)
+        suffix = (f" · Page {page}" if locale == "en" else f" · 第 {page} 页") if page > 1 else ""
+        heading, page_title = label + suffix, title + suffix
+        pagination = ""
+        if pages > 1:
+            links = []
+            if page > 1:
+                links.append(f'<a rel="prev" href="{archive_field_path(locale, domain, page=page-1)}">← {"Previous" if locale == "en" else "上一页"}</a>')
+            links.append(f'<span>{"Page" if locale == "en" else "页码"} {page} / {pages}</span>')
+            if page < pages:
+                links.append(f'<a rel="next" href="{archive_field_path(locale, domain, page=page+1)}">{"Next" if locale == "en" else "下一页"} →</a>')
+            pagination = f'<div data-archive-pages><nav class="archive-period-nav" aria-label="{"Pagination" if locale == "en" else "归档分页"}">{" ".join(links)}</nav></div>'
+        body = f'''<section class="archive-hero archive-explore-hero"><p class="section-index">{COPY[locale]['archive']}</p><h1>{esc(heading)}</h1><p>{esc(description)}</p></section><nav class="archive-period-nav"><a href="/{locale}/archive/">← {all_fields}</a><a href="{field_path(locale, domain)}">{'Latest coverage' if locale == 'en' else '最新简报'} →</a></nav>{recent if page == 1 else ""}<section class="archive-browser" data-archive-browser><form class="archive-controls" data-archive-filters{index_attr} action="{archive_field_path(locale, domain)}" method="get"><label>{search_label}<input type="search" name="q" placeholder="{search_label}" maxlength="160" autocomplete="off"></label><label>{month_label}<select name="month"><option value="">{all_months}</option>{options}</select></label><input type="hidden" name="tag" value=""><button type="submit">{'Search' if locale == 'en' else '搜索'}</button><button type="button" data-archive-reset>{reset}</button></form><nav class="archive-topic-links" aria-label="{'Explore recurring topics' if locale == 'en' else '探索已有主题'}">{chips}</nav><p class="archive-results-count" data-archive-count aria-live="polite" aria-atomic="true">{len(chunk)} {'stories' if locale == 'en' else '条历史报道'}</p><p class="archive-filter-note">{'Topics link related coverage, not verified causal connections.' if locale == 'en' else '主题关联用于发现相关报道，不代表已证实的因果关系。'}</p><div class="archive-explore-list">{"".join(cards[start:start + FIELD_PAGE_SIZE])}</div><div data-archive-search-results hidden></div><p data-archive-empty {'hidden' if ordered else ''}>{'No matching stories yet. Clear filters or choose another field.' if locale == 'en' else '暂无符合条件的报道，可清除筛选或选择其他领域。'}</p><button type="button" class="archive-load-more" data-archive-more hidden>{'Show more stories' if locale == 'en' else '查看更多报道'}</button>{pagination}</section>'''
+        structured = {"@context": "https://schema.org", "@type": "CollectionPage", "name": page_title, "description": description, "url": canonical, "inLanguage": COPY[locale]["lang"], "mainEntity": {"@type": "ItemList", "numberOfItems": len(chunk), "itemListElement": [{"@type": "ListItem", "position": index, "url": SITE + article_path(locale, item["published"].astimezone(LOCAL_TZ).date(), item), "name": clean_text(item[locale]["title"])} for index, item in enumerate(chunk, start + 1)]}}
+        path = output / archive_field_path(locale, domain, page=page).lstrip("/") / "index.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(page_shell(locale, f"{page_title} | {COPY[locale]['brand']}", description, canonical, alternate, body, structured), encoding="utf-8")
+    for old in (directory / "page").glob("[0-9]*/index.html"):
+        if old.parent.name.isdecimal() and int(old.parent.name) > pages:
+            old.unlink()
+    if pages == 1:
+        (directory / "search-index.json").unlink(missing_ok=True)
+
 
 
 def render_rss(output, locale, grouped, limit=100):
@@ -1339,74 +1382,56 @@ def render_sitemap(output, grouped, topics=None):
     ET.register_namespace("", namespace)
     ET.register_namespace("xhtml", xhtml)
     root = ET.Element(f"{{{namespace}}}urlset")
-    pages = [("archive", None)]
-    months = sorted({(day.year, day.month) for day in grouped}, reverse=True)
-    pages.extend(("month", value) for value in months)
-    pages.extend(("day", day) for day in sorted(grouped, reverse=True))
-    latest_day = max(grouped) if grouped else datetime.now(LOCAL_TZ).date()
-    for kind, value in pages:
-        suffix = "archive/" if kind == "archive" else (f"archive/{value[0]:04d}/{value[1]:02d}/" if kind == "month" else f"archive/{value:%Y/%m/%d}/")
-        lastmod = latest_day if kind == "archive" else (max(day for day in grouped if (day.year, day.month) == value) if kind == "month" else value)
-        for current_locale in ("en", "zh"):
-            node = ET.SubElement(root, f"{{{namespace}}}url")
-            ET.SubElement(node, f"{{{namespace}}}loc").text = f"{SITE}/{current_locale}/{suffix}"
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
-            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": f"{SITE}/{locale}/{suffix}"})
-    editions = ai_editions(grouped)
-    edition_dates = [(None, max(item["site_published"] for items in editions.values() for item in items))] if editions else []
-    edition_dates.extend((day, max(item["site_published"] for item in editions[day])) for day in sorted(editions, reverse=True))
     daily_map = ET.Element(f"{{{namespace}}}urlset")
-    for day, lastmod in edition_dates:
-        for current_locale in ("en", "zh"):
+
+    def updated(record):
+        reviewed = (record.get("evidence") or {}).get("reviewed_at")
+        return max(record["site_published"], parse_datetime(reviewed)) if reviewed else record["site_published"]
+
+    def add_page(path_for_locale, modified=None, *, daily=False):
+        for locale in ("en", "zh"):
             node = ET.SubElement(root, f"{{{namespace}}}url")
-            ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + daily_brief_path(current_locale, day)
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
-            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + daily_brief_path(locale, day)})
-            daily_map.append(node)
+            ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + path_for_locale(locale)
+            if modified is not None:
+                ET.SubElement(node, f"{{{namespace}}}lastmod").text = modified.isoformat()
+            for lang, target in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
+                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + path_for_locale(target)})
+            if daily:
+                daily_map.append(node)
+
+    records = [item for items in grouped.values() for item in items]
+    add_page(lambda locale: f"/{locale}/archive/", max(map(updated, records), default=None))
+    by_month = defaultdict(list)
+    for day, items in grouped.items():
+        by_month[day.strftime("%Y/%m")].extend(items)
+    for month in sorted(by_month, reverse=True):
+        add_page(lambda locale: f"/{locale}/archive/{month}/", max(map(updated, by_month[month])))
+    for day in sorted(grouped, reverse=True):
+        add_page(lambda locale: archive_path(locale, day), max(map(updated, grouped[day])))
+
+    editions = ai_editions(grouped)
+    if editions:
+        add_page(lambda locale: daily_brief_path(locale, None), max(updated(item) for items in editions.values() for item in items), daily=True)
+    for day in sorted(editions, reverse=True):
+        add_page(lambda locale: daily_brief_path(locale, day), max(map(updated, editions[day])), daily=True)
     ET.ElementTree(daily_map).write(output / "ai-daily-sitemap.xml", encoding="utf-8", xml_declaration=True)
-    for slug, records in (topics or {}).items():
-        lastmod = max(record["site_published"] for record in records)
-        for current_locale in ("en", "zh"):
-            node = ET.SubElement(root, f"{{{namespace}}}url")
-            ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + topic_path(current_locale, slug)
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod.isoformat()
-            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + topic_path(locale, slug)})
+    for slug, items in (topics or {}).items():
+        add_page(lambda locale: topic_path(locale, slug), max(map(updated, items)))
     for day in sorted(grouped, reverse=True):
         for record in grouped[day]:
-            for current_locale in ("en", "zh"):
-                node = ET.SubElement(root, f"{{{namespace}}}url")
-                ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + article_path(current_locale, day, record)
-                ET.SubElement(node, f"{{{namespace}}}lastmod").text = day.isoformat()
-                for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                    ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + article_path(locale, day, record)})
+            add_page(lambda locale: article_path(locale, day, record), updated(record))
     for category in CATEGORY_ORDER:
-        for current_locale in ("en", "zh"):
-            node = ET.SubElement(root, f"{{{namespace}}}url")
-            ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + topic_path(current_locale, category)
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = latest_day.isoformat()
-            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + topic_path(locale, category)})
+        items = [record for record in records if (record_domain(record) == "programmable_life" if category == "biotech" else record["category"] == category)]
+        add_page(lambda locale: topic_path(locale, category), max(map(updated, items), default=None))
     for domain in DOMAIN_REGISTRY:
-        field_records = [record for items in grouped.values() for record in items if record_domain(record) == domain]
-        if not field_records:
-            continue  # Empty fields remain accessible, not indexed as thin pages.
-        lastmod = max(record["site_published"] for record in field_records).date().isoformat()
-        for current_locale in ("en", "zh"):
-            node = ET.SubElement(root, f"{{{namespace}}}url")
-            ET.SubElement(node, f"{{{namespace}}}loc").text = SITE + archive_field_path(current_locale, domain)
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = lastmod
-            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": SITE + archive_field_path(locale, domain)})
-    for page in ("standards", "corrections"):
-        for current_locale in ("en", "zh"):
-            node = ET.SubElement(root, f"{{{namespace}}}url")
-            ET.SubElement(node, f"{{{namespace}}}loc").text = f"{SITE}/{current_locale}/{page}/"
-            ET.SubElement(node, f"{{{namespace}}}lastmod").text = latest_day.isoformat()
-            for lang, locale in (("en", "en"), ("zh-Hans", "zh"), ("x-default", "en")):
-                ET.SubElement(node, f"{{{xhtml}}}link", {"rel": "alternate", "hreflang": lang, "href": f"{SITE}/{locale}/{page}/"})
+        items = [record for record in records if record_domain(record) == domain]
+        for start in range(0, len(items), FIELD_PAGE_SIZE):
+            page = start // FIELD_PAGE_SIZE + 1
+            # Page boundaries can shift when newer stories arrive. We have no
+            # per-page change history, so omit the optional lastmod here.
+            add_page(lambda locale: archive_field_path(locale, domain, page=page))
+    for name in ("standards", "corrections"):
+        add_page(lambda locale: f"/{locale}/{name}/")
     ET.ElementTree(root).write(output / "archive-sitemap.xml", encoding="utf-8", xml_declaration=True)
 
 

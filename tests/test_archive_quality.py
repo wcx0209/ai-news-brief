@@ -196,7 +196,7 @@ class ArchiveLanguageQualityTests(unittest.TestCase):
 
 
 class ArchiveSearchContextTests(unittest.TestCase):
-    def test_gemini_detail_metadata_h1_schema_align_without_changing_public_headline_or_dates(self):
+    def test_gemini_legacy_question_page_and_reviewed_public_copy_preserve_publication_date(self):
         record = hydrogen_fixture()
         before = copy.deepcopy(record)
         with tempfile.TemporaryDirectory() as directory:
@@ -223,7 +223,9 @@ class ArchiveSearchContextTests(unittest.TestCase):
             archive.render_public_data(output, [record])
             public = json.loads((output / "data/articles.json").read_text())["items"][0]
         for locale in ("en", "zh"):
-            self.assertEqual(public[locale]["title"], before[locale]["title"])
+            self.assertIn("Gemini 4 Hydrogen", public[locale]["title"])
+            self.assertIn("Search" if locale == "en" else "搜索", public[locale]["title"])
+            self.assertIn("reviewed_at", public["evidence"])
         self.assertEqual(record, before)
 
     def test_reader_context_html_and_metadata_escape_untrusted_plain_text(self):

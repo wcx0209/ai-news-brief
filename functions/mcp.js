@@ -20,7 +20,7 @@ const TOOLS = [
   {
     name: "search",
     title: "Search Polyemergence",
-    description: "Search Polyemergence emerging-technology news and permanent archives across eleven registered fields. Returns canonical, citation-ready article URLs.",
+    description: "Search Polyemergence emerging-technology news and permanent archives across eleven registered fields using English or Chinese questions, keywords or model names. Returns canonical article URLs and original sources.",
     inputSchema: {
       type: "object",
       properties: {
@@ -100,7 +100,7 @@ async function callTool(name, args, env, request) {
       id: item.id, title: item.title, url: item.canonical_url,
       text: item.summary,
       metadata: {
-        source: item.source, source_url: item.source_url, domain: item.domain, category: item.category,
+        source: item.source, source_url: item.source_url, evidence: item.evidence, domain: item.domain, category: item.category,
         importance: item.importance, published_at: item.published_at, source_published_at: item.source_published_at,
         site_published_at: item.site_published_at, date_basis: item.date_basis, language: item.language,
       },
@@ -114,7 +114,7 @@ async function callTool(name, args, env, request) {
     return toolResult({
       id: item.id, title: item.title, text: item.full_summary, url: item.canonical_url,
       metadata: {
-        summary: item.summary, source: item.source, source_url: item.source_url,
+        summary: item.summary, source: item.source, source_url: item.source_url, evidence: item.evidence,
         domain: item.domain, category: item.category, importance: item.importance, scores: item.scores,
         published_at: item.published_at, source_published_at: item.source_published_at,
         site_published_at: item.site_published_at, date_basis: item.date_basis,

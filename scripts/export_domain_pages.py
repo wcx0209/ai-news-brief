@@ -356,6 +356,11 @@ def brief_list_item(item, position, locale, corpus, public):
         original["datePublished"] = source_time.isoformat().replace("+00:00", "Z")
     brief = {"@type": "CreativeWork", "name": title, "inLanguage": "en" if locale == "en" else "zh-Hans",
              "publisher": {"@id": SITE + "/#organization"}, "isBasedOn": original}
+    evidence = item.get("evidence") or {}
+    if evidence.get("author"):
+        original["author"] = {"@type": "Person", "name": evidence["author"]}
+    if evidence.get("sponsor"):
+        original["sponsor"] = {"@type": "Organization", "name": evidence["sponsor"]}
     if summary:
         brief["abstract"] = summary
     if archive:
@@ -372,7 +377,8 @@ def localized_insight(value, locale):
 def evidence_labels(item, locale):
     labels = {
         "official_release": ("Official release", "官方发布"), "preprint": ("Preprint", "预印本"),
-        "research_paper": ("Research paper", "研究论文"), "media_report": ("Media report", "媒体报道"),
+        "sponsored_commentary": ("Sponsored opinion", "赞助观点"), "sponsored_content": ("Sponsored content", "赞助内容"),
+    "research_paper": ("Research paper", "研究论文"), "media_report": ("Media report", "媒体报道"),
         "interview": ("Interview", "访谈"), "open_source": ("Open source", "开源项目"), "unknown": ("Source type unconfirmed", "信源类型待确认"),
         "laboratory": ("Laboratory result", "实验室结果"), "demonstration": ("Demonstration", "演示"),
         "pilot": ("Pilot / trial", "试点／试验"), "deployment": ("Reported deployment", "报道已部署"),
@@ -679,7 +685,17 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
         page = re.sub(rf'(<a\b[^>]*\bdata-locale-button="{target_locale}"[^>]*>)', lambda m: re.sub(r'href="[^"]*"', f'href="{field_path(target_locale, domain["id"])}"', m[0]), page)
     page = re.sub(r'<a\b[^>]*\bdata-fields-link\b[^>]*>', lambda m: re.sub(r'href="[^"]*"', f'href="/{locale}/#fields"', m[0]), page)
     page = replace_content(page, "h1", "intro-title", esc(copy["heading"]))
-    page = re.sub(r'(<p\b[^>]*\bdata-copy="promise"[^>]*>).*?</p>', lambda m: m[1] + esc(copy["description"]) + "</p>", page, count=1, flags=re.S)
+    hero_intro = esc(copy["description"])
+    if domain["id"] == "ai" and items:
+        top = items[0]
+        day = parse_datetime(top.get("source_published_at") or top["published_at"]).astimezone(SGT)
+        title, _ = news_text(top, locale)
+        read_url = archive_url(top, locale, corpus, public) or safe_url(top.get("url"))
+        lead_label = "Lead story" if locale == "en" else "本期头条"
+        hero_intro = (f'<strong>{lead_label}</strong> · {esc(top.get("source"))} · '
+                      f'<time datetime="{day.date().isoformat()}">{day:%Y-%m-%d}</time><br>'
+                      f'<a href="{esc(read_url)}">{esc(title)}</a>')
+    page = re.sub(r'(<p\b[^>]*\bdata-copy="promise"[^>]*>).*?</p>', lambda m: m[1] + hero_intro + "</p>", page, count=1, flags=re.S)
     page = re.sub(r'(<p\b[^>]*\bdata-copy="eyebrow"[^>]*>).*?</p>', lambda m: m[1] + ("FIELD BRIEFING · PAST 48 HOURS" if locale == "en" else "领域简报 · 最近 48 小时") + "</p>", page, count=1, flags=re.S)
     page = set_hidden(page, "section", "fields", True)
     page = set_hidden(page, "section", "brief", False)

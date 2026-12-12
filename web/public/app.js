@@ -308,14 +308,14 @@ function publishedArticleUrl(item) {
 
 function archiveShareUrl(item) {
   const canonical = publishedArticleUrl(item);
-  if (canonical) return canonical + "?utm_source=share&utm_medium=organic&utm_campaign=article";
+  if (canonical) return canonical + "?utm_source=share&utm_medium=referral&utm_campaign=article";
   const date = new Date(item.published_at || sourcePublishedAt(item));
   if (Number.isNaN(date.getTime())) return safeUrl(item.url);
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en", {
     timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit"
   }).formatToParts(date).filter(part => part.type !== "literal").map(part => [part.type, part.value]));
   const anchor = `news-${String(item.id || "story").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "")}`;
-  return `https://polyemergence.com/${state.locale}/archive/${parts.year}/${parts.month}/${parts.day}/${anchor.slice(5)}/?utm_source=share&utm_medium=organic&utm_campaign=article`;
+  return `https://polyemergence.com/${state.locale}/archive/${parts.year}/${parts.month}/${parts.day}/${anchor.slice(5)}/?utm_source=share&utm_medium=referral&utm_campaign=article`;
 }
 
 function shareButton(item, text) {
@@ -426,10 +426,10 @@ function matchesFilter(item, filter) {
 function evidenceMarkup(item, includeUnknownStage = false) {
   const evidence = item.evidence || {};
   const labels = state.locale === "zh" ? {
-    official_release: "官方发布", preprint: "预印本", research_paper: "研究论文", media_report: "媒体报道", interview: "访谈", open_source: "开源项目",
+    sponsored_commentary: "赞助观点", sponsored_content: "赞助内容", official_release: "官方发布", preprint: "预印本", research_paper: "研究论文", media_report: "媒体报道", interview: "访谈", open_source: "开源项目",
     laboratory: "实验室结果", demonstration: "演示", pilot: "试点／试验", deployment: "报道已部署"
   } : {
-    official_release: "Official release", preprint: "Preprint", research_paper: "Research paper", media_report: "Media report", interview: "Interview", open_source: "Open-source project",
+    sponsored_commentary: "Sponsored opinion", sponsored_content: "Sponsored content", official_release: "Official release", preprint: "Preprint", research_paper: "Research paper", media_report: "Media report", interview: "Interview", open_source: "Open-source project",
     laboratory: "Laboratory result", demonstration: "Demonstration", pilot: "Pilot / trial", deployment: "Reported deployment"
   };
   const stage = labels[evidence.stage] || (includeUnknownStage ? COPY[state.locale].stageUnknown : "");
@@ -1080,6 +1080,19 @@ function renderFeed() {
     $("#intro-title").textContent = field.label[state.locale];
     const promise = $('.hero-copy [data-copy="promise"]');
     if (promise) promise.textContent = field.description?.[state.locale] || "";
+  }
+  if (routeField && state.domain === "ai") {
+    const intro = $('.hero-copy [data-copy="promise"]');
+    const top = fieldItems[0];
+    if (intro && top) {
+      const label = state.locale === "zh" ? "本期头条" : "Lead story";
+      const day = new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit"})
+        .format(new Date(sourcePublishedAt(top)));
+      const url = publishedArticleUrl(top) || safeUrl(top.url);
+      intro.innerHTML = `<strong>${label}</strong> · ${escapeHtml(top.source)} · <time datetime="${day}">${day}</time><br><a href="${escapeHtml(url)}">${escapeHtml(top[state.locale]?.title || "")}</a>`;
+    } else if (intro) {
+      intro.textContent = field.description?.[state.locale] || "";
+    }
   }
   $("#brief-title").textContent = COPY[state.locale].todaySelection;
   $("#selected-field-label").textContent = field.label[state.locale];

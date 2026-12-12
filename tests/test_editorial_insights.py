@@ -47,6 +47,23 @@ class EvidenceMetadataTests(unittest.TestCase):
         self.assertEqual(evidence_type(fixture(source="Nature Materials", url="https://www.nature.com/articles/s41563-026-01234-5")), "research_paper")
         self.assertEqual(evidence_type(fixture(source="Nature Materials", url="https://www.nature.com/articles/d41586-026-01234-5")), "media_report")
 
+
+    def test_sponsored_label_keeps_original_credit_through_public_and_archive_exports(self):
+        from editorial_corrections import disclose_summaries, source_disclosure
+        metadata = source_disclosure("Sponsored\nBy Alex Example\nProvided by Acme Research\nThe case for adopting this technology.")
+        self.assertEqual(metadata, {"type": "sponsored_content", "author": "Alex Example", "sponsor": "Acme Research"})
+        self.assertEqual(source_disclosure("A reporter investigates sponsored content and advertising."), {})
+        copy = {"summary_en": "The author recommends a trial.", "summary_zh": "作者建议开展试点。"}
+        disclose_summaries(copy, metadata)
+        row = fixture(en={"title": "A trial", "summary": copy["summary_en"]},
+                      zh={"title": "一项试点", "summary": copy["summary_zh"]})
+        result = enrich_item(row)
+        self.assertEqual(result["evidence"]["type"], "sponsored_content")
+        self.assertEqual(result["evidence"]["sponsor"], "Acme Research")
+        self.assertEqual(result["evidence"]["author"], "Alex Example")
+        self.assertIn("赞助方：Acme Research", result["zh"]["summary"])
+        self.assertEqual(result, enrich_item(result))
+
     def test_preprint_interview_open_source_and_media_are_distinct(self):
         cases = [
             ({"url": "https://arxiv.org/abs/2611.12345", "category": "academia"}, "preprint"),

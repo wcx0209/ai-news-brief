@@ -1,0 +1,33 @@
+{
+  "https://www.technologyreview.com/2026/12/11/1152208/why-dim-software-factories-are-the-way-forward/": {
+    "reviewed_at": "2026-12-12T05:34:41Z",
+    "evidence": {
+      "type": "sponsored_commentary",
+      "sponsor": "Sonar",
+      "author": "Tariq Shaukat"
+    },
+    "en": {
+      "title": "Sonar’s Tariq Shaukat makes the case for human checkpoints in AI software factories",
+      "summary": "In an article sponsored and produced by Sonar for MIT Technology Review, Tariq Shaukat argues that teams should combine automated code checks with human review at key decisions.",
+      "full": "Tariq Shaukat calls this a “dim” software factory. He argues that as agents generate more code, automated quality checks can help reviewers focus on decisions that need human judgment. MIT Technology Review identifies Sonar as the producer and sponsor of the article."
+    },
+    "zh": {
+      "title": "Sonar 赞助文章：Tariq Shaukat 主张在 AI 软件工厂保留人工审核",
+      "summary": "MIT Technology Review 刊登了由 Sonar 赞助并制作的署名文章。作者 Tariq Shaukat 建议用自动化工具检查代码，在关键决策上保留人工审核。",
+      "full": "Tariq Shaukat 把这种做法称为“微光软件工厂”。他认为，当智能体大量生成代码时，自动化质量检查可以让审核人员把精力放在需要判断的环节。原文标明由 Sonar 制作并赞助。"
+    }
+  },
+  "https://deepmind.google/blog/introducing-gemini-4-hydrogen/": {
+    "reviewed_at": "2026-12-12T05:34:41Z",
+    "en": {
+      "title": "Gemini 4 Hydrogen in Google Search: multi-part questions, visual answers and more links",
+      "summary": "Gemini 4 Hydrogen helps Search understand questions with several parts or typos, show visual answers, and find a wider range of websites. For example, someone comparing neighborhoods can ask about several preferences in one search.",
+      "full": "Google’s announcement, updated November 16, describes three changes to Search. Hydrogen interprets conversational questions, including detailed requests and misspellings. Responses can use visuals that fit the question. Google also says it searches related questions to find a broader mix of useful links. Its examples include neighborhoods in Boston and shopping for sneakers.\n\nDevelopers can use the model in Google AI Studio and the Gemini API. The announcement lists API prices of $1.50 per million input tokens and $7.50 per million output tokens."
+    },
+    "zh": {
+      "title": "Gemini 4 Hydrogen 如何改进 Google 搜索？支持多条件提问、图示回答和更多链接",
+      "summary": "Gemini 4 Hydrogen 帮助搜索理解带有多个条件或拼写错误的问题，按需给出图示，并提供更广泛的网站链接。例如，比较不同街区时，可以在一次搜索里说清自己的多项偏好。",
+      "full": "谷歌在 11 月 16 日更新的公告中介绍了三项搜索变化。Hydrogen 能理解口语化的复杂提问和拼写错误，按问题选择图示，并通过检索相关问题扩大有用链接的范围。谷歌举出的例子包括比较波士顿的街区和挑选运动鞋。\n\n开发者也可以通过 Google AI Studio 和 Gemini API 使用该模型。公告所列 API 价格为每百万输入词元 1.50 美元，每百万输出词元 7.50 美元。"
+    }
+  }
+}

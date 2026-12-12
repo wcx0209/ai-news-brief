@@ -30,11 +30,24 @@
     ]);
     return providers.get(host);
   }
+  var referrer = document.referrer || "";
+  try {
+    var saved = sessionStorage.getItem("polyemergence-entry-origin");
+    if (saved) {
+      sessionStorage.removeItem("polyemergence-entry-origin");
+      var entry = JSON.parse(saved);
+      var age = Date.now() - entry.time;
+      var fromRoot = !referrer || (new URL(referrer).origin === window.location.origin && new URL(referrer).pathname === "/");
+      if (fromRoot && entry.path === path && age >= 0 && age < 60_000 && new URL(entry.origin).protocol === "https:") {
+        referrer = new URL(entry.origin).origin + "/";
+      }
+    }
+  } catch (_) {}
   var referringHost = "";
-  try { referringHost = new URL(document.referrer).hostname; } catch (_) {}
+  try { referringHost = new URL(referrer).hostname; } catch (_) {}
   var aiSource = aiProvider(referringHost);
   var aiMethod = "referrer";
-  if (!referringHost || document.referrer === window.location.origin + "/") {
+  if (!referringHost || referrer === window.location.origin + "/") {
     var campaign = new URL(window.location.href).searchParams.get("utm_source") || "";
     aiSource = aiProvider(campaign);
     aiMethod = "utm";
@@ -47,6 +60,10 @@
   };
 
   window.gtag("js", new Date());
+  function legacyArticleShare(url) {
+    return url.searchParams.get("utm_source") === "share" &&
+      url.searchParams.get("utm_medium") === "organic" && url.searchParams.get("utm_campaign") === "article";
+  }
   function privateArchiveLocation(value) {
     try {
       var url = new URL(value, window.location.href);
@@ -55,17 +72,20 @@
         url.searchParams.delete("tag");
       }
       if (aiProvider(url.hostname)) return url.origin + "/";
+      if (url.origin === window.location.origin && legacyArticleShare(url)) url.searchParams.set("utm_medium", "referral");
       return url.href;
     } catch (_) { return ""; }
   }
-  var archiveField = (path.match(/^\/(?:en|zh)\/archive\/fields\/([a-z][a-z0-9_]*)\/?$/) || [])[1] || "";
+  var archiveField = (path.match(/^\/(?:en|zh)\/archive\/fields\/([a-z][a-z0-9_]*)(?:\/page\/\d+)?\/?$/) || [])[1] || "";
   var safePageLocation = privateArchiveLocation(window.location.href);
-  if (archiveField) window.gtag("set", { page_location: safePageLocation });
+  var legacyShare = legacyArticleShare(new URL(window.location.href));
+  if (archiveField || legacyShare) window.gtag("set", { page_location: safePageLocation });
   window.gtag("config", measurementId, {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
-    ...(archiveField ? { page_location: safePageLocation } : {}),
-    ...(document.referrer ? { page_referrer: privateArchiveLocation(document.referrer) } : {})
+    ...(archiveField || legacyShare ? { page_location: safePageLocation } : {}),
+    ...(legacyShare ? { campaign_source: "share", campaign_medium: "referral", campaign_name: "article" } : {}),
+    ...(referrer ? { page_referrer: privateArchiveLocation(referrer) } : {})
   });
 
   var script = document.createElement("script");

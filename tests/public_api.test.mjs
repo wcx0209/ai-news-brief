@@ -27,6 +27,20 @@ test("permanent archive search retains below-threshold historical items", () => 
   assert.equal(result[0].id, "historic");
 });
 
+test("English and Chinese questions find the same model and keep version constraints", () => {
+  const rows = ["6.3", "6.30", "6.3.1", "6.2"].map(version => ({
+    id: version, source: "OpenAI", importance: 80, category: "models",
+    en: {title: "OpenAI introduces GPT-" + version + " Astra"},
+    zh: {title: "OpenAI 发布 GPT-" + version + " Astra"}
+  }));
+  for (const query of ["GPT-6.3 Astra", "What did OpenAI announce about GPT-6.3 Astra?",
+    "请问GPT‑6.3 Astra有哪些新功能？"]) {
+    assert.deepEqual(api.searchArticles({items:rows}, query, "zh").map(v => v.id), ["6.3"]);
+  }
+  assert.deepEqual(api.searchArticles({items:rows}, "GPT-6.7 Astra"), []);
+  assert.deepEqual(api.searchArticles({items:rows}, "what did?"), []);
+});
+
 test("API and MCP distinguish original dates, first discovery and summary publication", async () => {
   const row = { id: "example", en: { title: "Storage report", summary: "Brief" }, source: "Desk",
     source_published_at: "2026-11-02T00:00:00Z", site_published_at: "2026-11-03T00:00:00Z",

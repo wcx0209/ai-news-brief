@@ -13,6 +13,7 @@ import re
 import unicodedata
 from urllib.parse import urlparse
 
+from editorial_corrections import apply_reviewed_copy, reviewed_article, stored_disclosure
 from editorial_domains import domains, infer_domain
 from source_catalog import load_seed_catalog
 
@@ -20,7 +21,7 @@ from source_catalog import load_seed_catalog
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE_TYPES = {
     "official_release", "preprint", "research_paper", "media_report",
-    "interview", "open_source", "unknown",
+    "interview", "open_source", "sponsored_commentary", "sponsored_content", "unknown",
 }
 STAGES = {"laboratory", "demonstration", "pilot", "deployment", "unspecified"}
 
@@ -85,6 +86,9 @@ def evidence_type(item):
     if not host:
         return "unknown"
     path = urlparse(url).path
+    disclosure = reviewed_article(item).get("evidence") or stored_disclosure(item)
+    if disclosure:
+        return disclosure["type"]
     if (
         (_on_host(host, "arxiv.org") and re.match(r"/(?:abs|pdf|html)/", path))
         or (_on_host(host, "biorxiv.org") and path.startswith("/content/"))
@@ -320,6 +324,8 @@ def enrich_item(item):
     shape is retained, so existing renderers can adopt this function directly.
     """
     result = deepcopy(item)
+    review = reviewed_article(result)
+    apply_reviewed_copy(result, review)
     if is_github_trending(result):
         # A bare repository has no source publication date. Its historical
         # published_at can contain a legacy popularity-refresh timestamp; do
@@ -334,6 +340,9 @@ def enrich_item(item):
         " ".join(str((result.get(locale) or {}).get("title") or "") for locale in ("en", "zh")),
     )
     result["evidence"] = {"type": evidence_type(result), "stage": technology_stage(result)}
+    result["evidence"].update(review.get("evidence") or stored_disclosure(result))
+    if review:
+        result["evidence"]["reviewed_at"] = review["reviewed_at"]
     if is_github_trending(result):
         result["evidence"]["stage"] = "unspecified"
     result["related_domains"] = related_domains(result)

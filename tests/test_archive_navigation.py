@@ -148,6 +148,28 @@ class ArchiveNavigationTests(unittest.TestCase):
             self.assertIn('content="noindex,follow"', path.read_text())
             self.assertEqual(archive.legacy_record(path, "en")["source_published"], record["source_published"])
 
+    def test_crawlable_field_pages_and_source_independent_lastmod(self):
+        records = [fixture(f"record-{i}") for i in range(archive.FIELD_PAGE_SIZE + 1)]
+        records[0]["site_published"] = archive.parse_datetime("2026-11-14T05:04:00Z")
+        records[0]["evidence"] = {"reviewed_at": "2026-11-15T01:00:00Z"}
+        grouped = archive.select_daily(records, now=archive.parse_datetime("2026-11-16T00:00:00Z"))
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            for lang in ("en", "zh"):
+                archive.render_archive_field(out, lang, "ai", records)
+                folder = out / lang / "archive/fields/ai"
+                chunks = [(folder / name).read_text() for name in ("index.html", "page/2/index.html")]
+                self.assertEqual([p.count(" data-archive-entry ") for p in chunks], [archive.FIELD_PAGE_SIZE, 1])
+                self.assertIn(f'rel="next" href="/{lang}/archive/fields/ai/page/2/"', chunks[0])
+                self.assertIn(f'rel="prev" href="/{lang}/archive/fields/ai/"', chunks[1])
+                self.assertIn(f'rel="canonical" href="{archive.SITE}/{lang}/archive/fields/ai/page/2/"', chunks[1])
+                self.assertEqual(len(json.loads((folder / "search-index.json").read_text())), len(records))
+            archive.render_sitemap(out, grouped)
+            urls = {node.findtext("{*}loc"): node.findtext("{*}lastmod") for node in archive.ET.parse(out / "archive-sitemap.xml").getroot()}
+            self.assertIn(archive.SITE + "/en/archive/fields/ai/page/2/", urls)
+            self.assertEqual(urls[archive.SITE + "/en/archive/2026/11/12/record-0/"], "2026-11-15T01:00:00+00:00")
+            self.assertIsNone(urls[archive.SITE + "/en/standards/"])
+
     def test_sitemap_includes_populated_field_archives_without_query_pages(self):
         record = fixture()
         grouped = archive.select_daily([record], now=archive.parse_datetime("2026-11-14T00:00:00Z"))
