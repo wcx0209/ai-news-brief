@@ -1467,6 +1467,8 @@ def render_public_data(output, records):
     for record in sorted(records, key=lambda item: (item["published"], item["importance"]), reverse=True):
         record = language_safe_record(record)
         day = record["published"].astimezone(LOCAL_TZ).date()
+        # The public corpus is also the input to cloud re-exports. Preserve the
+        # long body's block markup so custom headings, lists and code survive.
         item = enrich_safe_record({
             "id": str(record["id"]), "url": record["url"], "source": record["source"],
             "category": record["category"], "domain": record.get("domain", "ai"), "importance": record["importance"],
@@ -1482,8 +1484,8 @@ def render_public_data(output, records):
             "reading_context": record.get("reading_context") or {},
             "reading_context_meta": record.get("reading_context_meta") or {},
             "canonical_urls": {locale: SITE + article_path(locale, day, record) for locale in ("en", "zh")},
-            "en": {"title": clean_text(record["en"]["title"]), "summary": clean_text(record["en"]["summary"]), "full": clean_text(record["en"]["full"])},
-            "zh": {"title": clean_text(record["zh"]["title"]), "summary": clean_text(record["zh"]["summary"]), "full": clean_text(record["zh"]["full"])},
+            "en": {"title": clean_text(record["en"]["title"]), "summary": clean_text(record["en"]["summary"]), "full": record["en"]["full"]},
+            "zh": {"title": clean_text(record["zh"]["title"]), "summary": clean_text(record["zh"]["summary"]), "full": record["zh"]["full"]},
         })
         for locale in ("en", "zh"):
             fields = item[locale]

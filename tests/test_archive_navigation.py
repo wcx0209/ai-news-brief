@@ -148,6 +148,22 @@ class ArchiveNavigationTests(unittest.TestCase):
             self.assertIn('content="noindex,follow"', path.read_text())
             self.assertEqual(archive.legacy_record(path, "en")["source_published"], record["source_published"])
 
+    def test_bilingual_section_markup_survives_repeated_public_json_rebuilds(self):
+        record = fixture()
+        record["en"]["full"] = "## Network capacity by region\nCapacity grew.\n\n### Regional measurements\n- One sample\n- Two samples\n\n```\nvalue < 3\n```"
+        record["zh"]["full"] = "## 各地区网络容量\n容量有所增长。\n\n### 分地区测量\n- 第一次采样\n- 第二次采样"
+        original = archive.enrich_record(record)
+        records = [original]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            for _ in range(2):
+                archive.render_public_data(output, records)
+                records = archive.load_json(output / "data/articles.json")
+                for locale in ("en", "zh"):
+                    self.assertEqual(archive.archive_prose(records[0][locale]["full"]),
+                                     archive.archive_prose(original[locale]["full"]))
+                    self.assertIn("<h3>", archive.story_html(records[0], locale, detail=True))
+
     def test_crawlable_field_pages_and_source_independent_lastmod(self):
         records = [fixture(f"record-{i}") for i in range(archive.FIELD_PAGE_SIZE + 1)]
         records[0]["site_published"] = archive.parse_datetime("2026-11-14T05:04:00Z")
