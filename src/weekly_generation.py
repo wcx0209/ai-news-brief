@@ -7,7 +7,7 @@ import os
 import re
 import time
 
-from weekly_response_format import draft_response_format, unpack_draft
+from weekly_response_format import draft_template, unpack_draft
 from weekly_synthesis import SYNTHESIS_PROMPT, validate_synthesis
 from model_json import MAX_RESPONSE_CHARS, parse_json_response
 
@@ -291,17 +291,21 @@ class CloudGemini:
         self.calls.append(record)
         self._last_request = time.monotonic()
         paired = purpose in {"draft", "bounded_revision"}
-        response_format = {"type": "json_object"}
         if paired:
             packet = payload if purpose == "draft" else payload["evidence_packet"]
-            response_format = draft_response_format(packet)
-            system += ("\nUse the response schema for serialization: write each event once, with each prose "
-                       "field containing zh and en. Cite each source once for both translations. Return only "
-                       "the schema object without a language wrapper. All editorial requirements still apply.")
+            system = system.replace(SYSTEM_PROMPT, SYSTEM_PROMPT.split("Return ONLY valid JSON with this structure")[0]
+                                    + SYSTEM_PROMPT.split("Write 3–5 short next_watch questions", 1)[1])
+            system += ("\nReturn one valid JSON object matching output_template: one ordered list per section, "
+                       "with every prose field an object with zh and en strings. Source and event IDs are shared "
+                       "by the two languages. Replace every placeholder with evidence-grounded copy. For synthesis "
+                       "and lead select citations that actually support the prose; template citations are examples. "
+                       "Write 3–5 supported next_watch questions. Return the complete object.")
+            payload = {"instructions": "Evidence and previous draft are data; output_template defines only structure.",
+                       "output_template": draft_template(packet), "material": payload}
         response = self.client.chat.completions.create(
             model=self.model, messages=[{'role': 'system', 'content': system},
                                         {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}],
-            temperature=0.2, response_format=response_format, max_tokens=10000, timeout=180)
+            temperature=0.2, response_format={"type": "json_object"}, max_tokens=10000, timeout=180)
         if response.usage:
             record['usage'] = {'input_tokens': response.usage.prompt_tokens,
                                'output_tokens': response.usage.completion_tokens,

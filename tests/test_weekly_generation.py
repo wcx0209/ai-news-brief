@@ -340,7 +340,7 @@ class WeeklyGenerationTests(unittest.TestCase):
         self.assertEqual(call.call_count, 3)
 
     def test_paired_cloud_draft_preserves_exact_bilingual_citations_and_selection(self):
-        from weekly_response_format import draft_response_format, unpack_draft
+        from weekly_response_format import draft_template, unpack_draft
         packet = self.packet
         expected = draft(packet)
         def pair(zh, en):
@@ -353,12 +353,11 @@ class WeeklyGenerationTests(unittest.TestCase):
         wire = pair(expected['zh'], expected['en'])
         self.assertEqual(unpack_draft(wire), expected)
         generation._validate_new_draft(unpack_draft(wire), packet)
-        fmt = draft_response_format(packet)
-        self.assertEqual(fmt['type'], 'json_schema')
-        properties = fmt['json_schema']['schema']['properties']
-        self.assertEqual(properties['main_events']['minItems'], len(packet['main_events']))
-        self.assertEqual(properties['main_events']['items']['properties']['evidence_ids']['items']['enum'],
-                         packet['allowed_evidence_ids'])
+        template = draft_template(packet)
+        self.assertEqual([event['event_id'] for event in template['main_events']],
+                         [event['event_id'] for event in packet['main_events']])
+        self.assertEqual(template['synthesis']['signal']['evidence_ids'],
+                         [e['evidence_ids'][0] for e in packet['main_events'][:2]])
 
     def test_cloud_client_has_a_four_attempt_cap_and_no_sdk_retries(self):
         sdk = MagicMock()
