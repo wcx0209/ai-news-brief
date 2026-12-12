@@ -2,6 +2,26 @@
   "editions": [
     {
       "canonical_urls": {
+        "en": "https://polyemergence.com/en/weekly/2026-11-30/",
+        "zh": "https://polyemergence.com/zh/weekly/2026-11-30/"
+      },
+      "en": {
+        "dek": "This selection features Anthropic's mathematical proof, Amazon and NVIDIA's heterogeneous inference chips, multimodal open models, and new material advances, offering concrete reference points for understanding the co-evolution of AI models and hardware.",
+        "title": "Frontier Compute Upgrades and Mathematical Boundaries"
+      },
+      "id": "2026-11-30",
+      "json_url": "https://polyemergence.com/data/weekly/2026-11-30.json",
+      "modified_at": "2026-12-12T05:43:35.069411Z",
+      "published_at": "2026-12-12T05:43:35.069411Z",
+      "week_end": "2026-12-06",
+      "week_start": "2026-11-30",
+      "zh": {
+        "dek": "本期精选报道了 Anthropic 模型的数学突破、亚马逊与英伟达的异构推理芯片、多模态开源模型及新型材料进展，为理解大模型与硬件协同演进提供了具体切入点。",
+        "title": "前沿算力升级与数学、芯片边界"
+      }
+    },
+    {
+      "canonical_urls": {
         "en": "https://polyemergence.com/en/weekly/2026-11-23/",
         "zh": "https://polyemergence.com/zh/weekly/2026-11-23/"
       },
@@ -61,7 +81,7 @@
       }
     }
   ],
-  "latest": "2026-11-23",
-  "modified_at": "2026-11-30T23:00:23.045299Z",
+  "latest": "2026-11-30",
+  "modified_at": "2026-12-12T05:43:35.069411Z",
   "schema_version": 1
 }

@@ -1,0 +1,897 @@
+{
+  "coverage": {
+    "fields": [
+      {
+        "domain": "ai",
+        "domain_labels": {
+          "en": "Artificial Intelligence",
+          "zh": "人工智能"
+        },
+        "qualified_count": 134,
+        "selected_count": 6
+      },
+      {
+        "domain": "programmable_life",
+        "domain_labels": {
+          "en": "Biotech & Programmable Life",
+          "zh": "生物技术与可编程生命"
+        },
+        "qualified_count": 15,
+        "selected_count": 1
+      },
+      {
+        "domain": "energy_storage",
+        "domain_labels": {
+          "en": "Energy & Storage",
+          "zh": "新能源与能源储存"
+        },
+        "qualified_count": 14,
+        "selected_count": 1
+      },
+      {
+        "domain": "robotics_autonomy",
+        "domain_labels": {
+          "en": "Robotics & Autonomous Systems",
+          "zh": "机器人与自主系统"
+        },
+        "qualified_count": 21,
+        "selected_count": 1
+      },
+      {
+        "domain": "quantum_technology",
+        "domain_labels": {
+          "en": "Quantum Technology",
+          "zh": "量子技术"
+        },
+        "qualified_count": 21,
+        "selected_count": 1
+      },
+      {
+        "domain": "space_economy",
+        "domain_labels": {
+          "en": "Space Economy",
+          "zh": "太空经济"
+        },
+        "qualified_count": 3,
+        "selected_count": 1
+      },
+      {
+        "domain": "advanced_materials",
+        "domain_labels": {
+          "en": "Advanced Materials & Nanotechnology",
+          "zh": "新材料与纳米技术"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      },
+      {
+        "domain": "neurotechnology",
+        "domain_labels": {
+          "en": "Neurotechnology & Human Interfaces",
+          "zh": "神经科技与人机接口"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      },
+      {
+        "domain": "climate_water_environment",
+        "domain_labels": {
+          "en": "Climate, Water & Environmental Engineering",
+          "zh": "气候、水与环境工程"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      },
+      {
+        "domain": "agrifood_technology",
+        "domain_labels": {
+          "en": "Agriculture & Food Technology",
+          "zh": "农业与食品科技"
+        },
+        "qualified_count": 6,
+        "selected_count": 1
+      },
+      {
+        "domain": "advanced_manufacturing",
+        "domain_labels": {
+          "en": "Advanced Manufacturing & Industrial Infrastructure",
+          "zh": "新制造与产业基础设施"
+        },
+        "qualified_count": 8,
+        "selected_count": 1
+      }
+    ],
+    "scope": "loaded_archive_only"
+  },
+  "en": {
+    "dek": "This selection features Anthropic's mathematical proof, Amazon and NVIDIA's heterogeneous inference chips, multimodal open models, and new material advances, offering concrete reference points for understanding the co-evolution of AI models and hardware.",
+    "early_signals": [
+      {
+        "event_id": "weekly-46b2d03c7f2a194c",
+        "evidence_ids": [
+          "250556b0-c6c2-45a6-b122-3ed205c2ad4d"
+        ],
+        "title": "Summit Reports Positive Interim Data for Lung Cancer Drug Trial",
+        "uncertainty": "Overall survival endpoints and final regulatory decisions remain pending.",
+        "what_changed": "Summit Therapeutics reported its ivonescimab plus chemotherapy combination outperformed Keytruda in progression-free survival in a Phase 3 lung cancer trial, boosting shares.",
+        "why_it_matters": "Provides further trial data supporting the clinical potential of bispecific antibodies in advanced lung cancer treatment."
+      },
+      {
+        "event_id": "weekly-a1e8ab5a2e3cc046",
+        "evidence_ids": [
+          "bd0b9a7e-13e7-413b-83d6-cab938e36470"
+        ],
+        "title": "RepRap Open-Source 3D Printing Project Democratizes Desktop Manufacturing",
+        "uncertainty": "Long-term standardization and commercial sustainability of open hardware in high-end industrial manufacturing remain to be explored.",
+        "what_changed": "Retrospective industry analysis highlighted how the 2004 RepRap project's open-source ethos catalyzed the global desktop 3D printing movement before patent expirations.",
+        "why_it_matters": "Demonstrates the profound impact of open-source collaboration on hardware technology adoption and ecosystem building."
+      },
+      {
+        "event_id": "weekly-bf31045542376cc5",
+        "evidence_ids": [
+          "9797d991-1def-445f-bb6c-9d62601692a2"
+        ],
+        "title": "South Korean Lawmakers Unite to Push Future Protein Industry",
+        "uncertainty": "Regulatory approval timelines, public acceptance, and commercial mass-production costs remain uncertain.",
+        "what_changed": "South Korean lawmakers from across the political spectrum gathered at a high-profile National Assembly session to accelerate plant-based and cultivated meat development.",
+        "why_it_matters": "Indicates alternative proteins are shifting from food tech discussions to national economic growth and food security strategies."
+      },
+      {
+        "event_id": "weekly-5e0f42794cc42d95",
+        "evidence_ids": [
+          "1a92ac4b-d2d9-4708-888f-6db8031b4a63"
+        ],
+        "title": "New Machine Learning Tool HiDRA Decodes Mouse Social Behavior Across Labs",
+        "uncertainty": "Generalization capabilities of the algorithm to more complex or untrained behavioral patterns require further testing.",
+        "what_changed": "Researchers introduced HiDRA, a self-supervised machine learning tool that automatically tracks and compares mouse social behaviors across different labs and equipment setups.",
+        "why_it_matters": "Improves reproducibility and comparability of multi-lab datasets in animal behavior research."
+      },
+      {
+        "event_id": "weekly-87f8ca1d13d8b991",
+        "evidence_ids": [
+          "e1592fd7-90ed-484a-8023-43f90e21dd49"
+        ],
+        "title": "Spain's UARX Successfully Validates Ten Technologies on Maiden Flight",
+        "uncertainty": "Ability to secure follow-on commercial orders and long-term reliability in complex orbital environments remain to be verified.",
+        "what_changed": "Spanish space logistics firm UARX Space reported its OSSIE orbital transfer vehicle successfully validated ten proprietary components in orbit during its maiden flight.",
+        "why_it_matters": "Marks a key milestone in the company's transition from component development to commercial in-orbit hosting and transport services."
+      }
+    ],
+    "follow_up": {
+      "available": false,
+      "items": [],
+      "note": "This edition does not include an item-by-item comparison with an earlier issue."
+    },
+    "lead": {
+      "evidence_ids": [
+        "46558532-c58a-4d4b-94ef-c716c72f8160",
+        "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+        "f0b760a9-7f6f-482b-bf27-7a6939b1ef6a"
+      ],
+      "text": "This selection spans recent developments across artificial intelligence, compute infrastructure, and advanced materials. Anthropic reported that its research model completed formal verification for the Hilbert space invariant subspace problem, Amazon Web Services and NVIDIA introduced high-performance inference hardware tailored for enterprise workloads and quantum error correction, while multimodal open models and novel 2D material strategies further extended technical boundaries."
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-70500c8f109039fa",
+        "evidence_ids": [
+          "46558532-c58a-4d4b-94ef-c716c72f8160"
+        ],
+        "title": "Claude Solves Hilbert Space Invariant Subspace Problem",
+        "uncertainty": "The broader implications of this operator within extended physical and quantum computing frameworks remain to be evaluated by the mathematical community.",
+        "what_changed": "Anthropic reported that its Claude research model constructed the first bounded linear operator without non-trivial closed invariant subspaces in ℓ², publishing a 5-page paper verified via Lean 4.",
+        "why_it_matters": "Machine formal verification shortens the review cycle for complex mathematical proofs, offering a new avenue for tackling long-standing mathematical puzzles."
+      },
+      {
+        "event_id": "weekly-77142d37b20827fe",
+        "evidence_ids": [
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24"
+        ],
+        "title": "Amazon Releases First Open-Weight Frontier Model Amazon Ergo",
+        "uncertainty": "Real-world enterprise deployment at scale and heterogeneous scheduling stability remain to be tested.",
+        "what_changed": "At re:Invent 2026, AWS released Amazon Ergo, a 1.1-trillion parameter open MoE model supporting a 1M token context window, paired with Trainium3SR chips for high-speed inference.",
+        "why_it_matters": "Provides enterprises with a new open-weight and hardware option for building large-scale models and custom AI agents."
+      },
+      {
+        "event_id": "weekly-dd03ca115e5e6113",
+        "evidence_ids": [
+          "5821e6b3-95b8-4fa0-9cc1-7915e22533f0"
+        ],
+        "title": "OpenAI Trims Fundraising Goals and Anthropic Delays Pre-Training",
+        "uncertainty": "Future capital runways and model rollout timelines remain sensitive to macro and market conditions.",
+        "what_changed": "Reports indicate OpenAI adjusted its fundraising target to $20 billion with a lower valuation, while Anthropic delayed its next-gen pre-training by at least six weeks to prioritize safety.",
+        "why_it_matters": "Reflects growing investor scrutiny over compute costs and leading labs shifting safety governance upstream."
+      },
+      {
+        "event_id": "weekly-d1dae1dd9a57a3c9",
+        "evidence_ids": [
+          "130ca740-8f6d-4179-9d17-e748e5445ec7"
+        ],
+        "title": "Alibaba Releases Multimodal Open Model Qwen4-35B-A3B",
+        "uncertainty": "Actual performance and resource overhead in multimodal long-context tasks require empirical testing.",
+        "what_changed": "Alibaba's Qwen Team released Qwen4-35B-A3B on Hugging Face, featuring ~35B total parameters in a multimodal MoE design with a 1M token context window.",
+        "why_it_matters": "Achieved day-0 ecosystem support across major inference engines, facilitating local deployment and fine-tuning for developers."
+      },
+      {
+        "event_id": "weekly-0e0f2f1dc7f0a8fa",
+        "evidence_ids": [
+          "65c1f4df-b84c-403f-83cd-b93ed8ad83b2"
+        ],
+        "title": "NVIDIA and SpaceX Partner for 2027 Space Computing Platform",
+        "uncertainty": "Long-term operational stability under space radiation and solar power efficiency remain to be validated in orbit.",
+        "what_changed": "NVIDIA announced a partnership with SpaceX to develop the Kyber Galaxy space computing infrastructure based on Vera Rubin NVL72, scheduled for launch in 2027.",
+        "why_it_matters": "Extends high-performance accelerated computing into orbital environments, supporting space industry computational demands."
+      },
+      {
+        "event_id": "weekly-376349e142095b65",
+        "evidence_ids": [
+          "7dc9dd41-a891-4a4d-bdb2-f210a4dd72e6"
+        ],
+        "title": "Anthropic Updates MCP with Skills and Task Management Features",
+        "uncertainty": "Compatibility and security across diverse third-party systems and enterprise toolchains require ongoing monitoring.",
+        "what_changed": "Anthropic announced new features for Claude and Claude Code's MCP servers, including the public beta of Skills over MCP.",
+        "why_it_matters": "Allows servers to provide domain knowledge and workflows to agents, aiding in multi-step task execution."
+      },
+      {
+        "event_id": "weekly-6499465a70f97894",
+        "evidence_ids": [
+          "f1d1a9f7-ea54-4928-90fb-72e7a2a50acc"
+        ],
+        "title": "Allen Institute Releases Open Vision-Language Model Molmo 3",
+        "uncertainty": "Real-time responsiveness and generalization in complex physical scenes require practical validation.",
+        "what_changed": "The Allen Institute for AI introduced Molmo 3, a vision-language family combining 3D geometry understanding, spatial reasoning, and visual grounding.",
+        "why_it_matters": "Provides an open foundational model with spatial geometry perception for robotics and augmented reality applications."
+      },
+      {
+        "event_id": "weekly-654d0bf3d3f4ac08",
+        "evidence_ids": [
+          "f0b760a9-7f6f-482b-bf27-7a6939b1ef6a"
+        ],
+        "title": "NVIDIA Demonstrates Groq 3 LPX for Quantum Error Correction at GTC",
+        "uncertainty": "Real-time error correction throughput in large-scale physical qubit systems requires further testing.",
+        "what_changed": "NVIDIA announced at GTC Washington, D.C. that its Groq 3 LPX inference accelerator significantly improves quantum error correction decoding accuracy and speed.",
+        "why_it_matters": "Supports the U.S. government's 2028 fault-tolerant quantum computer goal while advancing ecosystem partnerships."
+      },
+      {
+        "event_id": "weekly-fe636077b2783a15",
+        "evidence_ids": [
+          "98cbbf0f-355f-40a2-b831-63891ba983d1"
+        ],
+        "title": "CAS Institute of Metal Research Proposes 2D p-Type Transistor Strategy",
+        "uncertainty": "Yield and scalability of this strategy in large-area wafer-scale fabrication remain to be verified.",
+        "what_changed": "The CAS Institute of Metal Research introduced a semiconductor-induced bandgap state doping strategy via van der Waals heterojunctions, achieving high hole concentration in 2D p-type semiconductors.",
+        "why_it_matters": "Overcomes traditional electrostatic doping limits, offering a new path for high-performance p-type transistors in advanced integrated circuits."
+      },
+      {
+        "event_id": "weekly-84c0e2986c70e19f",
+        "evidence_ids": [
+          "271b5372-54ca-4480-a6c5-e9560a3e6f56"
+        ],
+        "title": "IEA Calls Hormuz Crisis History's Largest Energy Shock",
+        "uncertainty": "The actual impact of geopolitical shifts on global energy supply chains and long-term carbon reduction pathways remains uncertain.",
+        "what_changed": "The IEA reported in its World Energy Outlook that the ongoing Hormuz crisis triggered history's largest energy shock and is accelerating global electrification.",
+        "why_it_matters": "Prompts nations to place clean energy and supply chain resilience at the core of energy security strategies."
+      },
+      {
+        "event_id": "weekly-66ce0e40951c9a03",
+        "evidence_ids": [
+          "0b52a57a-a113-4987-8eaf-807497a017fa"
+        ],
+        "title": "European Solar Market Shifts Toward Hybrid Battery Storage Projects",
+        "uncertainty": "The impact of grid capacity limits and regulatory adjustments on developer profitability remains to be seen.",
+        "what_changed": "Experts at pv magazine Week Europe 2026 noted that falling capture prices and rising costs make standalone solar hard to finance in Germany, driving shifts toward hybrid projects.",
+        "why_it_matters": "Reflects Europe's renewable market shifting from capacity expansion to valuing electricity generation and storage pairing."
+      }
+    ],
+    "next_watch": [
+      {
+        "evidence_ids": [
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+          "130ca740-8f6d-4179-9d17-e748e5445ec7"
+        ],
+        "text": "Future observations should track open-source models' inference costs, multimodal long-context performance, and hardware scheduling stability in real enterprise environments."
+      }
+    ],
+    "synthesis": {
+      "consequence": {
+        "evidence_ids": [
+          "46558532-c58a-4d4b-94ef-c716c72f8160",
+          "130ca740-8f6d-4179-9d17-e748e5445ec7"
+        ],
+        "support": "selection_based",
+        "text": "If these reported capabilities hold up, developers and enterprises may deploy specialized agents with higher throughput at lower friction, while researchers can leverage machine verification and spatial models to accelerate scientific workflows.",
+        "title": "Implications for Developers and Infrastructure"
+      },
+      "evidence_ids": [
+        "46558532-c58a-4d4b-94ef-c716c72f8160",
+        "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+        "130ca740-8f6d-4179-9d17-e748e5445ec7",
+        "98cbbf0f-355f-40a2-b831-63891ba983d1"
+      ],
+      "intro": "Together, these selected examples highlight the deepening integration of frontier models and specialized hardware across inference acceleration, formal verification, and spatial perception.",
+      "limits": "All reported capabilities rely on vendor announcements and media reports, and their long-term enterprise utility and production readiness remain subject to independent verification.",
+      "signal": {
+        "evidence_ids": [
+          "46558532-c58a-4d4b-94ef-c716c72f8160",
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24"
+        ],
+        "support": "selection_based",
+        "text": "Multiple reports indicate that frontier models and dedicated inference chips are increasingly co-designed, such as splitting prefill and decode stages across specialized silicon while coupling models with formal verification tools.",
+        "title": "Hardware-Software Co-Design and Verification"
+      },
+      "structure": {
+        "evidence_ids": [
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+          "98cbbf0f-355f-40a2-b831-63891ba983d1"
+        ],
+        "support": "selection_based",
+        "text": "Providers leverage tiered architectures and open weights to lower adoption barriers, while research institutions utilize heterogeneous accelerators and novel strategies to tackle mathematical and material challenges, though production metrics remain constrained by deployment conditions.",
+        "title": "Compute Specialization and Architectural Design"
+      }
+    },
+    "title": "Frontier Compute Upgrades and Mathematical Boundaries"
+  },
+  "generated_at": "2026-12-12T05:43:34.978188Z",
+  "id": "2026-11-30",
+  "modified_at": "2026-12-12T05:43:35.069411Z",
+  "period_end": "2026-12-06T16:00:00Z",
+  "period_start": "2026-11-29T16:00:00Z",
+  "process": {
+    "ai_assisted": true,
+    "human_reviewed": false,
+    "independently_verified": false
+  },
+  "published_at": "2026-12-12T05:43:35.069411Z",
+  "schema_version": 1,
+  "sources": [
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/05/0b52a57a-a113-4987-8eaf-807497a017fa/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/05/0b52a57a-a113-4987-8eaf-807497a017fa/",
+      "date_precision": "timestamp",
+      "domain": "energy_storage",
+      "domain_labels": {
+        "en": "Energy & Storage",
+        "zh": "新能源与能源储存"
+      },
+      "en": {
+        "title": "Standalone PV is practically dead in Germany as Europe's solar market shifts to batteries"
+      },
+      "id": "0b52a57a-a113-4987-8eaf-807497a017fa",
+      "published_at": "2026-12-05T10:00:00Z",
+      "source": "pv magazine Global",
+      "url": "https://www.pv-magazine.com/2026/12/05/standalone-pv-is-pretty-much-dead-in-germany/",
+      "zh": {
+        "title": "德国纯光伏项目几乎“凉透”，欧洲太阳能市场正全面转向储能"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/04/130ca740-8f6d-4179-9d17-e748e5445ec7/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/04/130ca740-8f6d-4179-9d17-e748e5445ec7/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Qwen4-35B-A3B: Alibaba Releases New On-Device Multimodal MoE Model"
+      },
+      "id": "130ca740-8f6d-4179-9d17-e748e5445ec7",
+      "published_at": "2026-12-04T00:00:00Z",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/blog/qwen4",
+      "zh": {
+        "title": "阿里发布新一代轻量多模态开源模型 Qwen4-35B-A3B"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/03/1a92ac4b-d2d9-4708-888f-6db8031b4a63/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/03/1a92ac4b-d2d9-4708-888f-6db8031b4a63/",
+      "date_precision": "timestamp",
+      "domain": "neurotechnology",
+      "domain_labels": {
+        "en": "Neurotechnology & Human Interfaces",
+        "zh": "神经科技与人机接口"
+      },
+      "en": {
+        "title": "New AI tool decodes social behavior in mice across different labs"
+      },
+      "id": "1a92ac4b-d2d9-4708-888f-6db8031b4a63",
+      "published_at": "2026-12-03T05:00:44Z",
+      "source": "The Transmitter",
+      "url": "https://www.thetransmitter.org/spectrum/machine-learning-tool-decodes-social-behaviors-in-mice/",
+      "zh": {
+        "title": "新AI工具能跨实验室看懂小鼠的社交行为"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/30/250556b0-c6c2-45a6-b122-3ed205c2ad4d/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/30/250556b0-c6c2-45a6-b122-3ed205c2ad4d/",
+      "date_precision": "timestamp",
+      "domain": "programmable_life",
+      "domain_labels": {
+        "en": "Biotech & Programmable Life",
+        "zh": "生物技术与可编程生命"
+      },
+      "en": {
+        "title": "Summit shares soar 70% as lung cancer drug beats Keytruda in trial"
+      },
+      "id": "250556b0-c6c2-45a6-b122-3ed205c2ad4d",
+      "published_at": "2026-11-30T15:23:03Z",
+      "source": "BioSpace Drug Development",
+      "url": "https://www.biospace.com/drug-development/summit-shares-rise-70-as-ivonescimab-beats-keytruda-in-lung-cancer-survival",
+      "zh": {
+        "title": "Summit 股价飙升 70%，其肺癌新药在临床试验中击败 Keytruda"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/04/271b5372-54ca-4480-a6c5-e9560a3e6f56/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/04/271b5372-54ca-4480-a6c5-e9560a3e6f56/",
+      "date_precision": "timestamp",
+      "domain": "climate_water_environment",
+      "domain_labels": {
+        "en": "Climate, Water & Environmental Engineering",
+        "zh": "气候、水与环境工程"
+      },
+      "en": {
+        "title": "IEA calls Hormuz crisis history's largest energy shock, accelerating global electrification"
+      },
+      "id": "271b5372-54ca-4480-a6c5-e9560a3e6f56",
+      "published_at": "2026-12-04T15:13:18Z",
+      "source": "Carbon Brief",
+      "url": "https://www.carbonbrief.org/iea-largest-energy-shock-in-history-is-turbocharging-electrification",
+      "zh": {
+        "title": "国际能源署称霍尔木兹危机是史上最大能源冲击，正加速全球电气化"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/02/40eb2d50-8cbf-40d9-8a23-818c609ecb24/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/02/40eb2d50-8cbf-40d9-8a23-818c609ecb24/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Amazon releases its first open-weight model Amazon Ergo"
+      },
+      "id": "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+      "published_at": "2026-12-02T06:22:10Z",
+      "source": "QbitAI 量子位",
+      "url": "https://www.qbitai.com/2026/12/514404.html",
+      "zh": {
+        "title": "亚马逊云科技发布首个开源大模型Amazon Ergo"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/03/46558532-c58a-4d4b-94ef-c716c72f8160/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/03/46558532-c58a-4d4b-94ef-c716c72f8160/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Claude Solves Decades-Old Math Mystery: Hilbert Space Invariant Subspace Problem Cracked"
+      },
+      "id": "46558532-c58a-4d4b-94ef-c716c72f8160",
+      "published_at": "2026-12-03T13:41:53Z",
+      "source": "QbitAI 量子位",
+      "url": "https://www.qbitai.com/2026/12/514860.html",
+      "zh": {
+        "title": "Claude攻克数十年数学悬案：希尔伯特空间不变子空间问题告破"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/02/5821e6b3-95b8-4fa0-9cc1-7915e22533f0/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/02/5821e6b3-95b8-4fa0-9cc1-7915e22533f0/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Edge AI Daily: Funding Squeeze, Hardware Wars and Enterprise Shifts"
+      },
+      "id": "5821e6b3-95b8-4fa0-9cc1-7915e22533f0",
+      "published_at": "2026-12-02T00:55:01Z",
+      "source": "TMTPost 钛媒体",
+      "url": "https://www.tmtpost.com/8224868.html",
+      "zh": {
+        "title": "Edge AI Daily 早报：融资遇阻、硬件战争与企业级落地"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/02/65c1f4df-b84c-403f-83cd-b93ed8ad83b2/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/02/65c1f4df-b84c-403f-83cd-b93ed8ad83b2/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "NVIDIA and SpaceX Partner for Space Computing; Bilibili Launches AI Creator Plan; Warren Buffett Passes Away"
+      },
+      "id": "65c1f4df-b84c-403f-83cd-b93ed8ad83b2",
+      "published_at": "2026-12-02T00:26:51Z",
+      "source": "GeekPark 极客公园",
+      "url": "http://www.geekpark.net/news/374758",
+      "zh": {
+        "title": "英伟达 SpaceX 联手开发太空计算平台；B 站推出 AI 开源先锋计划；沃伦·巴菲特逝世"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/02/7dc9dd41-a891-4a4d-bdb2-f210a4dd72e6/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/02/7dc9dd41-a891-4a4d-bdb2-f210a4dd72e6/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Anthropic Updates MCP with Skills, Tasks, and Elicitation Features"
+      },
+      "id": "7dc9dd41-a891-4a4d-bdb2-f210a4dd72e6",
+      "published_at": "2026-12-02T08:30:00Z",
+      "source": "ITmedia AI+",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/01/news074.html",
+      "zh": {
+        "title": "Anthropic 推出 MCP 新功能：支持技能共享与长时间任务处理"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/01/9797d991-1def-445f-bb6c-9d62601692a2/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/01/9797d991-1def-445f-bb6c-9d62601692a2/",
+      "date_precision": "timestamp",
+      "domain": "agrifood_technology",
+      "domain_labels": {
+        "en": "Agriculture & Food Technology",
+        "zh": "农业与食品科技"
+      },
+      "en": {
+        "title": "South Korean Lawmakers Unite to Push for 'Future Protein' Industry Growth"
+      },
+      "id": "9797d991-1def-445f-bb6c-9d62601692a2",
+      "published_at": "2026-12-01T00:48:18Z",
+      "source": "Good Food Institute APAC",
+      "url": "https://gfi-apac.org/korean-lawmakers-unite-behind-future-protein-industrialisation/",
+      "zh": {
+        "title": "韩国朝野议员罕见联手，全力推动“未来蛋白质”产业发展"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/02/98cbbf0f-355f-40a2-b831-63891ba983d1/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/02/98cbbf0f-355f-40a2-b831-63891ba983d1/",
+      "date_precision": "timestamp",
+      "domain": "advanced_materials",
+      "domain_labels": {
+        "en": "Advanced Materials & Nanotechnology",
+        "zh": "新材料与纳米技术"
+      },
+      "en": {
+        "title": "Chinese Academy of Sciences Proposes Semiconductor-Induced Bandgap State Strategy for High-Performance 2D p-Type Transistors"
+      },
+      "id": "98cbbf0f-355f-40a2-b831-63891ba983d1",
+      "published_at": "2026-12-01T16:00:00Z",
+      "source": "CAS Institute of Metal Research",
+      "url": "https://imr.cas.cn/xwzx/kydt/202612/t20261202_8319023.html",
+      "zh": {
+        "title": "中科院金属所提出新策略，攻克高性能二维p型晶体管核心难题"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/05/bd0b9a7e-13e7-413b-83d6-cab938e36470/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/05/bd0b9a7e-13e7-413b-83d6-cab938e36470/",
+      "date_precision": "timestamp",
+      "domain": "advanced_manufacturing",
+      "domain_labels": {
+        "en": "Advanced Manufacturing & Industrial Infrastructure",
+        "zh": "新制造与产业基础设施"
+      },
+      "en": {
+        "title": "How the RepRap Project Brought 3D Printing to Everyone"
+      },
+      "id": "bd0b9a7e-13e7-413b-83d6-cab938e36470",
+      "published_at": "2026-12-05T06:00:00Z",
+      "source": "TCT Magazine",
+      "url": "https://www.tctmagazine.com/ams-defining-moments-5-the-reprap-movement-democratisation-of-3d-printing/",
+      "zh": {
+        "title": "RepRap 项目是如何让 3D 打印走入寻常百姓家的"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/11/30/e1592fd7-90ed-484a-8023-43f90e21dd49/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/11/30/e1592fd7-90ed-484a-8023-43f90e21dd49/",
+      "date_precision": "timestamp",
+      "domain": "space_economy",
+      "domain_labels": {
+        "en": "Space Economy",
+        "zh": "太空经济"
+      },
+      "en": {
+        "title": "Spanish Space Startup UARX Successfully Validates Ten Technologies on Maiden Flight"
+      },
+      "id": "e1592fd7-90ed-484a-8023-43f90e21dd49",
+      "published_at": "2026-11-30T14:00:00Z",
+      "source": "SpaceNews",
+      "url": "https://spacenews.com/ossie-from-in-house-technology-to-orbital-operations-uarx-space-validates-ten-homegrown-technologies-on-its-maiden-flight/",
+      "zh": {
+        "title": "西班牙太空初创公司 UARX 首次飞行成功验证十项自研技术"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/02/f0b760a9-7f6f-482b-bf27-7a6939b1ef6a/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/02/f0b760a9-7f6f-482b-bf27-7a6939b1ef6a/",
+      "date_precision": "timestamp",
+      "domain": "quantum_technology",
+      "domain_labels": {
+        "en": "Quantum Technology",
+        "zh": "量子技术"
+      },
+      "en": {
+        "title": "NVIDIA Shows Off Groq 3 LPX for Quantum Error Correction at GTC D.C."
+      },
+      "id": "f0b760a9-7f6f-482b-bf27-7a6939b1ef6a",
+      "published_at": "2026-12-01T19:45:53Z",
+      "source": "Quantum Computing Report",
+      "url": "https://quantumcomputingreport.com/nvidia-demonstrates-groq-3-lpx-quantum-error-correction-decoding-and-expands-ecosystem-partnerships-at-gtc-d-c/",
+      "zh": {
+        "title": "英伟达在华盛顿 GTC 大会上展示用于量子纠错的 Groq 3 LPX"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/03/f1d1a9f7-ea54-4928-90fb-72e7a2a50acc/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/03/f1d1a9f7-ea54-4928-90fb-72e7a2a50acc/",
+      "date_precision": "timestamp",
+      "domain": "robotics_autonomy",
+      "domain_labels": {
+        "en": "Robotics & Autonomous Systems",
+        "zh": "机器人与自主系统"
+      },
+      "en": {
+        "title": "Molmo 3: Bringing 3D understanding and grounding to an open vision-language model"
+      },
+      "id": "f1d1a9f7-ea54-4928-90fb-72e7a2a50acc",
+      "published_at": "2026-12-03T15:55:32Z",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/blog/allenai/molmo3",
+      "zh": {
+        "title": "艾伦人工智能研究所推出 Molmo 3：赋予开源视觉语言模型3D空间理解能力"
+      }
+    }
+  ],
+  "timezone": "Asia/Singapore",
+  "week_end": "2026-12-06",
+  "week_start": "2026-11-30",
+  "zh": {
+    "dek": "本期精选报道了 Anthropic 模型的数学突破、亚马逊与英伟达的异构推理芯片、多模态开源模型及新型材料进展，为理解大模型与硬件协同演进提供了具体切入点。",
+    "early_signals": [
+      {
+        "event_id": "weekly-46b2d03c7f2a194c",
+        "evidence_ids": [
+          "250556b0-c6c2-45a6-b122-3ed205c2ad4d"
+        ],
+        "title": "Summit 肺癌新药临床试验期中数据表现积极",
+        "uncertainty": "总生存期等后续终点数据及监管机构的最终审批决定仍在进行中。",
+        "what_changed": "Summit Therapeutics 报告其 ivonescimab 联合化疗在肺癌 III 期试验中无进展生存期表现优于 Keytruda，股价应声上涨。",
+        "why_it_matters": "为双特异性抗体在晚期肺癌治疗中的临床潜力提供了进一步的试验数据支持。"
+      },
+      {
+        "event_id": "weekly-a1e8ab5a2e3cc046",
+        "evidence_ids": [
+          "bd0b9a7e-13e7-413b-83d6-cab938e36470"
+        ],
+        "title": "RepRap 开源 3D 打印项目推动桌面制造普及",
+        "uncertainty": "开源硬件在高端工业制造领域的标准化和商业可持续性仍有待长期探索。",
+        "what_changed": "回顾性行业分析指出，2004 年发起的 RepRap 项目通过坚持开源和免费共享，在关键专利到期前夕点燃了全球桌面 3D 打印热潮。",
+        "why_it_matters": "展示了开源协作模式对推动硬件技术普及和生态构建的深远影响。"
+      },
+      {
+        "event_id": "weekly-bf31045542376cc5",
+        "evidence_ids": [
+          "9797d991-1def-445f-bb6c-9d62601692a2"
+        ],
+        "title": "韩国朝野议员联手推动未来蛋白质与替代蛋白产业",
+        "uncertainty": "相关法规审批进度、公众接受度以及商业化量产成本仍存在不确定性。",
+        "what_changed": "韩国国会举行高规格座谈会，朝野议员与各界代表齐聚探讨加速植物肉和细胞培养肉等未来蛋白质产业发展。",
+        "why_it_matters": "显示出替代蛋白正在从食品技术讨论上升为国家层面的经济增长与粮食安全战略。"
+      },
+      {
+        "event_id": "weekly-5e0f42794cc42d95",
+        "evidence_ids": [
+          "1a92ac4b-d2d9-4708-888f-6db8031b4a63"
+        ],
+        "title": "新型机器学习工具 HiDRA 实现跨实验室小鼠社交行为解码",
+        "uncertainty": "该算法在更复杂或未曾训练的 رفتار 模式分类中的泛化能力尚待检验。",
+        "what_changed": "研究人员推出了名为 HiDRA 的自监督机器学习工具，能够在不同实验室和设备环境下自动追踪并比对小鼠的社交行为。",
+        "why_it_matters": "提升了动物行为学研究中多实验室数据的可复现性与可比性。"
+      },
+      {
+        "event_id": "weekly-87f8ca1d13d8b991",
+        "evidence_ids": [
+          "e1592fd7-90ed-484a-8023-43f90e21dd49"
+        ],
+        "title": "西班牙 UARX 空间物流平台成功完成首飞十项技术验证",
+        "uncertainty": "后续商业订单的承接能力与复杂轨道环境下的长期运行可靠性仍需验证。",
+        "what_changed": "西班牙太空物流公司 UARX Space 宣布其 OSSIE 轨道转移飞行器在首飞中成功在轨验证了十项自研组件并提供服务。",
+        "why_it_matters": "标志着公司从单纯组件研发向提供在轨托管与运输服务的商业化阶段迈出关键一步。"
+      }
+    ],
+    "follow_up": {
+      "available": false,
+      "items": [],
+      "note": "本期未作与上期的逐项对照。"
+    },
+    "lead": {
+      "evidence_ids": [
+        "46558532-c58a-4d4b-94ef-c716c72f8160",
+        "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+        "f0b760a9-7f6f-482b-bf27-7a6939b1ef6a"
+      ],
+      "text": "本期精选涵盖了人工智能、算力基础设施及先进材料等多个领域的最新进展。Anthropic 报告称其研究模型完成了希尔伯特空间不变子空间问题的形式化验证，亚马逊云科技与英伟达分别发布了面向企业与量子纠错的高性能推理硬件，而多模态开源模型和新型二维材料策略也进一步拓展了技术应用的边界。"
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-70500c8f109039fa",
+        "evidence_ids": [
+          "46558532-c58a-4d4b-94ef-c716c72f8160"
+        ],
+        "title": "Claude 攻克希尔伯特空间不变子空间问题",
+        "uncertainty": "该算子在更广泛物理和量子计算框架中的普适性尚待学界进一步评估。",
+        "what_changed": "Anthropic 报告称其 Claude 研究模型在 ℓ² 空间中构造出首个无非平凡闭不变子空间的有界线性算子，发表 5 页论文并通过 Lean 4 形式化验证。",
+        "why_it_matters": "机器形式化验证缩短了数学证明的检查周期，为攻克长期悬案提供新途径。"
+      },
+      {
+        "event_id": "weekly-77142d37b20827fe",
+        "evidence_ids": [
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24"
+        ],
+        "title": "亚马逊云科技发布首个开源前沿模型 Amazon Ergo",
+        "uncertainty": "在实际客户机房的大规模落地与异构调度稳定性仍需时间检验。",
+        "what_changed": "亚马逊云科技在 re:Invent 2026 上发布总参数量 1.1 万亿的 MoE 开源模型 Amazon Ergo，支持 100 万 Token 上下文窗口，配合新一代 Trainium3SR 芯片实现高推理速度。",
+        "why_it_matters": "为企业构建大模型和专用 AI Agent 提供新的开源权重与基础设施选择。"
+      },
+      {
+        "event_id": "weekly-dd03ca115e5e6113",
+        "evidence_ids": [
+          "5821e6b3-95b8-4fa0-9cc1-7915e22533f0"
+        ],
+        "title": "OpenAI 调整融资目标与 Anthropic 推迟预训练",
+        "uncertainty": "未来各家公司的资金链与后续模型研发进度受宏观及市场环境影响较大。",
+        "what_changed": "据媒体报道，OpenAI 将融资目标调整为 200 亿美元并下调估值；Anthropic 则将下一代模型预训练推迟至少六周以强化安全与对齐。",
+        "why_it_matters": "反映出资本市场对算力成本的趋严审视以及头部实验室对安全治理的权重前置。"
+      },
+      {
+        "event_id": "weekly-d1dae1dd9a57a3c9",
+        "evidence_ids": [
+          "130ca740-8f6d-4179-9d17-e748e5445ec7"
+        ],
+        "title": "阿里发布多模态开源模型 Qwen4-35B-A3B",
+        "uncertainty": "在多模态长文本混合任务中的具体表现与资源消耗仍需实际评测。",
+        "what_changed": "阿里通义千问团队在 Hugging Face 发布 Qwen4-35B-A3B，采用约 350 亿总参数的混合专家与多模态设计，支持 100 万 Token 上下文。",
+        "why_it_matters": "实现了对主流推理引擎的首日生态支持，方便开发者进行本地运行与微调。"
+      },
+      {
+        "event_id": "weekly-0e0f2f1dc7f0a8fa",
+        "evidence_ids": [
+          "65c1f4df-b84c-403f-83cd-b93ed8ad83b2"
+        ],
+        "title": "英伟达与 SpaceX 联手开发 2027 年太空计算平台",
+        "uncertainty": "太空辐射环境下的长期稳定运行与太阳能供电效能尚待在轨验证。",
+        "what_changed": "英伟达宣布与 SpaceX 合作，基于 Vera Rubin NVL72 系统开发 Kyber Galaxy 太空计算基础设施，计划于 2027 年发射。",
+        "why_it_matters": "将高性能加速计算推向轨道环境，为航天产业提供高算力支撑。"
+      },
+      {
+        "event_id": "weekly-376349e142095b65",
+        "evidence_ids": [
+          "7dc9dd41-a891-4a4d-bdb2-f210a4dd72e6"
+        ],
+        "title": "Anthropic 推出 MCP 技能共享与任务处理新功能",
+        "uncertainty": "在不同第三方系统和企业工具链中的兼容性与安全性需要持续观察。",
+        "what_changed": "Anthropic 宣布为 Claude 和 Claude Code 的 MCP 服务推出公开测试的 Skills over MCP 等新功能。",
+        "why_it_matters": "允许服务器向智能体提供专业领域知识与工作流，辅助处理多步骤复杂任务。"
+      },
+      {
+        "event_id": "weekly-6499465a70f97894",
+        "evidence_ids": [
+          "f1d1a9f7-ea54-4928-90fb-72e7a2a50acc"
+        ],
+        "title": "艾伦研究所发布开源视觉语言模型 Molmo 3",
+        "uncertainty": "在复杂物理场景下的实时响应与泛化能力仍需实际业务验证。",
+        "what_changed": "艾伦人工智能研究所推出 Molmo 3 开源视觉语言模型系列，将 3D 几何理解、空间推理及视觉定位结合。",
+        "why_it_matters": "为机器人操作和增强现实应用提供了具备空间几何感知能力的开源基座模型。"
+      },
+      {
+        "event_id": "weekly-654d0bf3d3f4ac08",
+        "evidence_ids": [
+          "f0b760a9-7f6f-482b-bf27-7a6939b1ef6a"
+        ],
+        "title": "英伟达在 GTC 展会展示 Groq 3 LPX 量子纠错解码加速",
+        "uncertainty": "在大规模物理量子比特系统中的实时纠错吞吐表现仍需进一步测试。",
+        "what_changed": "英伟达在华盛顿 GTC 大会上宣布其 Groq 3 LPX 推理加速器可显著提升量子纠错解码的准确率与速度。",
+        "why_it_matters": "支持美国政府 2028 年容错量子计算机的目标，并推动了多项量子生态合作。"
+      },
+      {
+        "event_id": "weekly-fe636077b2783a15",
+        "evidence_ids": [
+          "98cbbf0f-355f-40a2-b831-63891ba983d1"
+        ],
+        "title": "中科院金属所提出半导体诱导带隙态策略实现高性能二维 p 型晶体管",
+        "uncertainty": "该策略在大面积晶圆级制备和工业化集成制造中的良率尚待验证。",
+        "what_changed": "中科院金属所团队通过范德华异质结的层间轨道杂化效应提出半导体诱导带隙态掺杂策略，实现了二维 p 型半导体的高浓度空穴掺杂。",
+        "why_it_matters": "突破了传统静电掺杂的物理瓶颈，为未来集成电路的高性能 p 型晶体管提供新思路。"
+      },
+      {
+        "event_id": "weekly-84c0e2986c70e19f",
+        "evidence_ids": [
+          "271b5372-54ca-4480-a6c5-e9560a3e6f56"
+        ],
+        "title": "国际能源署称霍尔木兹危机引发史上最大能源冲击",
+        "uncertainty": "地缘政治演变对全球能源供应链及长期碳减排路径的实际影响仍存在不确定性。",
+        "what_changed": "国际能源署在世界能源展望报告中指出，持续的霍尔木兹危机触发了历史上最大的能源冲击，并正在加速全球电气化进程。",
+        "why_it_matters": "促使各国将清洁能源和供应链韧性作为能源安全的核心考量。"
+      },
+      {
+        "event_id": "weekly-66ce0e40951c9a03",
+        "evidence_ids": [
+          "0b52a57a-a113-4987-8eaf-807497a017fa"
+        ],
+        "title": "欧洲太阳能市场加速向电池储能混合项目转型",
+        "uncertainty": "各国的电网消纳能力及储能政策调整对开发商盈利水平的影响尚待观察。",
+        "what_changed": "行业专家在 2026 欧洲光伏杂志周上指出，由于太阳能电价下跌与成本上升，纯光伏项目在德国等地融资困难，开发商正转向光储混合项目。",
+        "why_it_matters": "反映出欧洲可再生能源市场正从单纯追求装机容量转向关注发电经济价值与储能配套。"
+      }
+    ],
+    "next_watch": [
+      {
+        "evidence_ids": [
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+          "130ca740-8f6d-4179-9d17-e748e5445ec7"
+        ],
+        "text": "后续需要关注开源大模型在真实企业环境中的推理成本、多模态长文本性能及硬件调度稳定性。"
+      }
+    ],
+    "synthesis": {
+      "consequence": {
+        "evidence_ids": [
+          "46558532-c58a-4d4b-94ef-c716c72f8160",
+          "130ca740-8f6d-4179-9d17-e748e5445ec7"
+        ],
+        "support": "selection_based",
+        "text": "如果这些技术路线保持稳定，开发者和企业有望在本地或云端以更高速度运行专用智能体，研究人员也能借助机器验证和空间多模态模型加速理论与机器人研发。",
+        "title": "开发者与基础设施升级"
+      },
+      "evidence_ids": [
+        "46558532-c58a-4d4b-94ef-c716c72f8160",
+        "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+        "130ca740-8f6d-4179-9d17-e748e5445ec7",
+        "98cbbf0f-355f-40a2-b831-63891ba983d1"
+      ],
+      "intro": "这些入选案例共同呈现出大模型与专用硬件在推理加速、形式化验证及空间感知上的深化布局。",
+      "limits": "上述均为厂商发布与媒体报道，其实际产业落地和普适性仍需长周期验证。",
+      "signal": {
+        "evidence_ids": [
+          "46558532-c58a-4d4b-94ef-c716c72f8160",
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24"
+        ],
+        "support": "selection_based",
+        "text": "多项报道显示，大模型与专用推理芯片正朝着软硬件深度协同的方向演进，例如将预填充与解码阶段交由不同芯片分别处理，并结合形式化工具提升逻辑严谨性。",
+        "title": "软硬件协同与形式化验证"
+      },
+      "structure": {
+        "evidence_ids": [
+          "40eb2d50-8cbf-40d9-8a23-818c609ecb24",
+          "98cbbf0f-355f-40a2-b831-63891ba983d1"
+        ],
+        "support": "selection_based",
+        "text": "企业通过分工架构与开放权重降低使用门槛，同时科研机构借助异构加速器与算法重构攻克数学难题和材料瓶颈，但其实际吞吐和成本表现仍受制于机房条件与供应链。",
+        "title": "算力分工与机制设计"
+      }
+    },
+    "title": "前沿算力升级与数学、芯片边界"
+  }
+}
