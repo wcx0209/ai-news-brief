@@ -1,0 +1,941 @@
+{
+  "coverage": {
+    "fields": [
+      {
+        "domain": "ai",
+        "domain_labels": {
+          "en": "Artificial Intelligence",
+          "zh": "人工智能"
+        },
+        "qualified_count": 155,
+        "selected_count": 6
+      },
+      {
+        "domain": "programmable_life",
+        "domain_labels": {
+          "en": "Biotech & Programmable Life",
+          "zh": "生物技术与可编程生命"
+        },
+        "qualified_count": 13,
+        "selected_count": 1
+      },
+      {
+        "domain": "energy_storage",
+        "domain_labels": {
+          "en": "Energy & Storage",
+          "zh": "新能源与能源储存"
+        },
+        "qualified_count": 13,
+        "selected_count": 1
+      },
+      {
+        "domain": "robotics_autonomy",
+        "domain_labels": {
+          "en": "Robotics & Autonomous Systems",
+          "zh": "机器人与自主系统"
+        },
+        "qualified_count": 16,
+        "selected_count": 1
+      },
+      {
+        "domain": "quantum_technology",
+        "domain_labels": {
+          "en": "Quantum Technology",
+          "zh": "量子技术"
+        },
+        "qualified_count": 17,
+        "selected_count": 1
+      },
+      {
+        "domain": "space_economy",
+        "domain_labels": {
+          "en": "Space Economy",
+          "zh": "太空经济"
+        },
+        "qualified_count": 4,
+        "selected_count": 1
+      },
+      {
+        "domain": "advanced_materials",
+        "domain_labels": {
+          "en": "Advanced Materials & Nanotechnology",
+          "zh": "新材料与纳米技术"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      },
+      {
+        "domain": "neurotechnology",
+        "domain_labels": {
+          "en": "Neurotechnology & Human Interfaces",
+          "zh": "神经科技与人机接口"
+        },
+        "qualified_count": 4,
+        "selected_count": 1
+      },
+      {
+        "domain": "climate_water_environment",
+        "domain_labels": {
+          "en": "Climate, Water & Environmental Engineering",
+          "zh": "气候、水与环境工程"
+        },
+        "qualified_count": 8,
+        "selected_count": 1
+      },
+      {
+        "domain": "agrifood_technology",
+        "domain_labels": {
+          "en": "Agriculture & Food Technology",
+          "zh": "农业与食品科技"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      },
+      {
+        "domain": "advanced_manufacturing",
+        "domain_labels": {
+          "en": "Advanced Manufacturing & Industrial Infrastructure",
+          "zh": "新制造与产业基础设施"
+        },
+        "qualified_count": 5,
+        "selected_count": 1
+      }
+    ],
+    "scope": "loaded_archive_only"
+  },
+  "en": {
+    "dek": "This selection covers multimodal models, 3D world generation, processing-in-memory architectures, and embodied AI specialization, exploring recent advances and deployment backgrounds.",
+    "early_signals": [
+      {
+        "event_id": "weekly-478ff956f29bfdef",
+        "evidence_ids": [
+          "08a309c3-deeb-4894-899b-02536d15e3c8"
+        ],
+        "title": "Physicists Bring Hair-Sized Mechanical Beam Close to Quantum State",
+        "uncertainty": "The technical boundaries of isolating thermal noise at larger scales or in more complex environments require further exploration.",
+        "what_changed": "Physicists at MIT and other institutions brought a hair-sized micro-cantilever close to a quantum state by measuring its movements to reduce noise.",
+        "why_it_matters": "This provides an experimental pathway to study whether macroscopic mass objects are affected by quantum gravity effects."
+      },
+      {
+        "event_id": "weekly-734b3d68bb9bdaa3",
+        "evidence_ids": [
+          "f55a17b8-0df3-444a-a307-7920ec83aa37"
+        ],
+        "title": "MIT Plans to Install Google Quantum Computer on Campus by 2028",
+        "uncertainty": "Laboratory construction progress and the future effectiveness of connected research projects remain to be tested over time.",
+        "what_changed": "MIT and Google Quantum AI announced plans to deploy a Google quantum computing system in the newly built Quantum Systems Laboratory by 2028.",
+        "why_it_matters": "This marks Google's first installation of quantum hardware in a university lab, providing physical support for on-premises research collaboration."
+      },
+      {
+        "event_id": "weekly-1157eb1a6b79f873",
+        "evidence_ids": [
+          "8c45a91a-dca6-4fda-93c6-467e3796abc4"
+        ],
+        "title": "NASA Releases First Cosmic Images from Nancy Grace Roman Space Telescope",
+        "uncertainty": "The calibration status and data quality of various scientific instruments during long-term space operation require continuous observation.",
+        "what_changed": "NASA released the first public images captured by the Roman Space Telescope, including a billion-pixel panorama of the Carina Nebula and coronagraph test footage.",
+        "why_it_matters": "The telescope's wide field of view and rapid survey capabilities are expected to accelerate research into dark energy, dark matter, and exoplanets."
+      },
+      {
+        "event_id": "weekly-11d3cbdaee075d7f",
+        "evidence_ids": [
+          "240fdbc8-fbf9-49d3-bb8e-a36fb3c40128"
+        ],
+        "title": "South Korean Researchers Develop Miniature Implant Using Thermal Control for Brain Activity",
+        "uncertainty": "Biocompatibility in vivo over the long term and risks of tissue thermal damage require prolonged animal or clinical trial validation.",
+        "what_changed": "South Korean scientists developed a miniature brain implant that bidirectionally modulates specific brain region activity via precise heating or cooling while recording neural signals simultaneously.",
+        "why_it_matters": "This provides a new thermal stimulation tool for studying neural circuit functions and developing bidirectional BCI technologies."
+      },
+      {
+        "event_id": "weekly-1a574f21cbd12b96",
+        "evidence_ids": [
+          "992ad373-c8a7-4dba-8482-15a8e1b9dec6"
+        ],
+        "title": "Agricultural Robot Maker Burro Closes $30 Million Series C Round",
+        "uncertainty": "Commercial ROI cycles across different countries and complex farm environments remain subject to actual operational conditions.",
+        "what_changed": "US outdoor robot maker Burro announced the completion of a $30 million Series C funding round to expand manufacturing capacity, enter international markets, and train outdoor navigation models.",
+        "why_it_matters": "This funding helps scale its robot fleet and continuously optimize multi-purpose robot deployment using real-world operational data."
+      }
+    ],
+    "follow_up": {
+      "available": false,
+      "items": [],
+      "note": "This edition does not include an item-by-item comparison with an earlier issue."
+    },
+    "lead": {
+      "evidence_ids": [
+        "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+        "c0169704-66d2-42e6-b817-ba236794c848",
+        "2451d5f3-a285-4db0-ace1-0c8de287c128",
+        "d95add9d-7a86-4e06-b4c0-73fc7043435d"
+      ],
+      "text": "This selection highlights advancements in multimodal large models, 3D reconstruction and generation, and hardware architectures. OpenAI introduced GPT-6.3 Astra with native audio-video understanding, and World Labs released Atlas, combining 3D reconstruction and generation. Meanwhile, companies like SK Hynix advance processing-in-memory and near-memory computing, while startups like Microagi focus on robot brain training via real-world labor data collection, reflecting growing specialization across the value chain."
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-148c2d154c4e4b2d",
+        "evidence_ids": [
+          "4b2575fa-f30a-4b70-a3ab-bff5b74082c0"
+        ],
+        "title": "OpenAI Introduces GPT-6.3 Astra with Native Audio and Video Understanding",
+        "uncertainty": "Stable performance under high-load environments and long-term operating costs remain to be widely verified.",
+        "what_changed": "OpenAI released its flagship model GPT-6.3 Astra, featuring native audio-video perception, a persistent working mode, and higher scores across various coding and professional benchmarks.",
+        "why_it_matters": "Native multimodal perception and persistent mode help models handle complex cross-modal tasks and improve development and daily collaboration efficiency."
+      },
+      {
+        "event_id": "weekly-51b5165f5f3369cf",
+        "evidence_ids": [
+          "c0169704-66d2-42e6-b817-ba236794c848"
+        ],
+        "title": "World Labs Unveils Atlas: A Unified AI Model for 3D Reconstruction and Generation",
+        "uncertainty": "Code and model weights are scheduled to be open-sourced in early 2027; open ecosystem and actual performance remain to be verified after release.",
+        "what_changed": "World Labs published a technical report on Atlas, an autoregressive diffusion model that unifies 3D reconstruction and world generation tasks using a novel camera encoding scheme.",
+        "why_it_matters": "The model provides a unified architecture for computer vision capable of handling large-scale video data, potentially improving sparse and dense view synthesis performance."
+      },
+      {
+        "event_id": "weekly-8da3630011dbe429",
+        "evidence_ids": [
+          "80aa1d32-224a-4164-8edd-307b5a08c4fa"
+        ],
+        "title": "Tech Giants Form AI Agent Alliance, Blue Origin Completes First External Financing",
+        "uncertainty": "The adoption rate of alliance standards and the deployment pace of specific space projects remain uncertain.",
+        "what_changed": "Nvidia, Microsoft, and OpenAI announced an alliance to promote AI agent interoperability; meanwhile, Blue Origin completed over $10 billion in financing at a $140 billion valuation.",
+        "why_it_matters": "Agent interoperability standards help reduce multi-platform collaboration friction, while commercial space capital injection supports subsequent rocket and satellite deployments."
+      },
+      {
+        "event_id": "weekly-10140cc8281f15fa",
+        "evidence_ids": [
+          "558c367d-1ecc-4216-88d3-4e664194a4d7"
+        ],
+        "title": "Community Trains Harness Adapters for Open-Weight Models Using Async RL",
+        "uncertainty": "The generalization capability of different adapters across diverse downstream tasks requires further testing.",
+        "what_changed": "The community uses asynchronous reinforcement learning to train small harness adapters designed to help open-weight models use tools more efficiently.",
+        "why_it_matters": "This helps reduce token consumption for open-weight models within agent frameworks and improves task success rates."
+      },
+      {
+        "event_id": "weekly-d94e4152f366550d",
+        "evidence_ids": [
+          "4d409635-6583-49f9-8d8c-ce15a8b675e9"
+        ],
+        "title": "OpenAI Chief Scientist Calls for Stopping Point in Frontier Model Training",
+        "uncertainty": "Whether leading labs can reach a substantive agreement on specific stopping criteria and enforcement mechanisms remains unclear.",
+        "what_changed": "OpenAI chief scientist Jakub Pachocki suggested using metrics like perplexity as a transparent baseline and establishing a stopping point for frontier model training before safety measures lag behind.",
+        "why_it_matters": "This sparked ongoing industry discussions about runaway AI risks and coordinated regulation among labs."
+      },
+      {
+        "event_id": "weekly-aa92b400a52c62c6",
+        "evidence_ids": [
+          "2451d5f3-a285-4db0-ace1-0c8de287c128"
+        ],
+        "title": "Global Chip Makers Continue Exploring Processing-in-Memory and Near-Memory Architectures",
+        "uncertainty": "A time lag and balancing test remain between high R&D investments and large-scale commercial revenue realization.",
+        "what_changed": "Manufacturers like SK Hynix are advancing the integration of computing functions into base dies, while the industry attempts to alleviate the memory and power walls via near-memory and processing-in-memory architectures.",
+        "why_it_matters": "These architectural adjustments help reduce latency and energy consumption caused by data movement between computing units and memory."
+      },
+      {
+        "event_id": "weekly-0e08ce4ee2a652c5",
+        "evidence_ids": [
+          "4cec40f9-0dc2-4f2f-985b-8ca79d3fcc57"
+        ],
+        "title": "Broad Institute Discovers Blocking Gene Pair RNF19A/B Boosts Cancer Immunotherapy",
+        "uncertainty": "Safety and efficacy verification from basic laboratory discoveries to clinical treatments still requires extensive follow-up research.",
+        "what_changed": "Researchers found that simultaneously turning off the redundant gene pair RNF19A and RNF19B makes tumor cells more sensitive to immune attacks.",
+        "why_it_matters": "This dual-target strategy could overcome hidden gene combinations missed in single-gene screenings due to compensation mechanisms, offering new directions for cancer immunotherapy."
+      },
+      {
+        "event_id": "weekly-a5dce8a178ef5b0b",
+        "evidence_ids": [
+          "e034857a-9422-41d8-9117-3d8f97bdf6e5"
+        ],
+        "title": "Quantum Machines Launches Quanta Agentic AI System for Autonomous Quantum Calibration",
+        "uncertainty": "The system's generalized performance across broader multi-chip testbeds and non-superconducting quantum architectures remains to be verified.",
+        "what_changed": "Quantum Machines introduced Quanta, an agentic AI system embedded in its quantum control stack capable of bringing raw quantum processors to calibrated gate operations without human intervention.",
+        "why_it_matters": "Automated calibration helps improve debugging efficiency and single-qubit gate fidelity for superconducting quantum processors."
+      },
+      {
+        "event_id": "weekly-4ecd48f433c6a4bd",
+        "evidence_ids": [
+          "e46f98c5-2fd0-4ba0-a768-f85c789f76db"
+        ],
+        "title": "Carbon Brief Publishes Explainer on How Climate Change Affects Earth's Carbon Sinks",
+        "uncertainty": "The exact rate and tipping points of declining carbon sink capacity in coming decades remain scientifically complex.",
+        "what_changed": "Carbon Brief published an explainer on global carbon cycles and carbon sinks, noting that rising temperatures and wildfires are weakening the carbon absorption capacity of oceans and forests.",
+        "why_it_matters": "This deepens the understanding of potential risks faced by natural absorbers under future warming scenarios."
+      },
+      {
+        "event_id": "weekly-dfe3fe1a20c8c324",
+        "evidence_ids": [
+          "4fa798c7-8287-4d2a-8658-0ee92e383529"
+        ],
+        "title": "Mayo Clinic Develops Brain-State Foundation Model to Predict Seizures Four Hours Early",
+        "uncertainty": "Generalization performance across diverse populations and broader clinical settings, alongside long-term safety, requires subsequent clinical validation.",
+        "what_changed": "Mayo Clinic researchers developed a Brain-State Foundation Model (BFM) that aligns intracranial EEG data from different patients into a shared framework, identifying pre-seizure patterns four hours early in unseen patients.",
+        "why_it_matters": "This provides a unified mapping tool for future integration with closed-loop electrical stimulation interventions for neurological disorders."
+      },
+      {
+        "event_id": "weekly-cebf15f77f3fd482",
+        "evidence_ids": [
+          "d95add9d-7a86-4e06-b4c0-73fc7043435d"
+        ],
+        "title": "German Robotics AI Startup Microagi in Talks for Over $100 Million in Funding",
+        "uncertainty": "The commercial sustainability of data collection models and the adaptability of software models across multi-brand hardware remain to be tested.",
+        "what_changed": "Reports indicate that Microagi, a German startup focused on training robot brains via human labor data, is in talks for over $100 million in a new funding round.",
+        "why_it_matters": "This reflects an emerging professional specialization trend in the embodied AI industry separating hardware manufacturing from software brains."
+      }
+    ],
+    "next_watch": [
+      {
+        "evidence_ids": [
+          "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+          "558c367d-1ecc-4216-88d3-4e664194a4d7"
+        ],
+        "text": "How will multimodal large models perform regarding long-term stability and cost control in real-world complex agent tasks?"
+      },
+      {
+        "evidence_ids": [
+          "2451d5f3-a285-4db0-ace1-0c8de287c128"
+        ],
+        "text": "How will processing-in-memory and near-memory architectures deliver on yield and economic benefits in scaled AI cluster deployments?"
+      },
+      {
+        "evidence_ids": [
+          "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+          "992ad373-c8a7-4dba-8482-15a8e1b9dec6"
+        ],
+        "text": "Can startups in embodied AI focusing on brain models and data collection successfully establish a commercial closed loop?"
+      },
+      {
+        "evidence_ids": [
+          "4fa798c7-8287-4d2a-8658-0ee92e383529"
+        ],
+        "text": "What will be the accuracy and clinical translation progress of brain-state foundation models in cross-population and cross-device seizure prediction?"
+      }
+    ],
+    "synthesis": {
+      "consequence": {
+        "evidence_ids": [
+          "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+          "e034857a-9422-41d8-9117-3d8f97bdf6e5"
+        ],
+        "support": "selection_based",
+        "text": "The embodied AI and robotics industry is seeing professional specialization, with German startup Microagi focusing on training robot brains via human labor data rather than manufacturing hardware, exploring software-ecosystem business models.",
+        "title": "Industry Specialization and Agent Applications"
+      },
+      "evidence_ids": [
+        "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+        "c0169704-66d2-42e6-b817-ba236794c848",
+        "2451d5f3-a285-4db0-ace1-0c8de287c128",
+        "558c367d-1ecc-4216-88d3-4e664194a4d7",
+        "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+        "e034857a-9422-41d8-9117-3d8f97bdf6e5"
+      ],
+      "intro": "These developments indicate that from multimodal model perception to processing-in-memory and robotics specialization, progress is shifting from isolated algorithm benchmarks to hardware-software co-design and practical deployment.",
+      "limits": "These observations are based on public reports and test data from various organizations; their actual commercial returns, long-term reliability, and scaled deployment outcomes remain to be verified.",
+      "signal": {
+        "evidence_ids": [
+          "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+          "c0169704-66d2-42e6-b817-ba236794c848"
+        ],
+        "support": "selection_based",
+        "text": "Multimodal and world models are evolving toward native perception and unified generation, as seen in OpenAI's GPT-6.3 Astra with audio-video understanding and World Labs' Atlas for 3D reconstruction and generation, demonstrating enhanced cross-modal capabilities.",
+        "title": "Evolution of Multimodal and World Models"
+      },
+      "structure": {
+        "evidence_ids": [
+          "2451d5f3-a285-4db0-ace1-0c8de287c128",
+          "558c367d-1ecc-4216-88d3-4e664194a4d7"
+        ],
+        "support": "selection_based",
+        "text": "Hardware and algorithmic layers address performance bottlenecks through architectural innovations, such as SK Hynix advancing near-memory and processing-in-memory to alleviate the memory wall, and the open-source community training harness adapters via asynchronous reinforcement learning to optimize tool usage.",
+        "title": "Architectural Optimization and Hardware Synergy"
+      }
+    },
+    "title": "Multimodal Model Updates and Embodied AI Specialization"
+  },
+  "generated_at": "2026-12-15T07:11:02.925517Z",
+  "id": "2026-12-07",
+  "modified_at": "2026-12-15T07:11:03.068929Z",
+  "period_end": "2026-12-13T16:00:00Z",
+  "period_start": "2026-12-06T16:00:00Z",
+  "process": {
+    "ai_assisted": true,
+    "human_reviewed": false,
+    "independently_verified": false
+  },
+  "published_at": "2026-12-15T07:11:03.068929Z",
+  "schema_version": 1,
+  "sources": [
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/07/08a309c3-deeb-4894-899b-02536d15e3c8/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/07/08a309c3-deeb-4894-899b-02536d15e3c8/",
+      "date_precision": "timestamp",
+      "domain": "advanced_manufacturing",
+      "domain_labels": {
+        "en": "Advanced Manufacturing & Industrial Infrastructure",
+        "zh": "新制造与产业基础设施"
+      },
+      "en": {
+        "title": "Physicists 'squeeze' a hair-sized object into a near-quantum state"
+      },
+      "id": "08a309c3-deeb-4894-899b-02536d15e3c8",
+      "published_at": "2026-12-07T10:00:00Z",
+      "source": "MIT Advanced Manufacturing",
+      "url": "https://news.mit.edu/2026/physicists-squeeze-largest-object-yet-quantum-state-1207",
+      "zh": {
+        "title": "麻省理工等团队把一根头发丝大小的物体“捏”到了接近量子状态"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/07/240fdbc8-fbf9-49d3-bb8e-a36fb3c40128/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/07/240fdbc8-fbf9-49d3-bb8e-a36fb3c40128/",
+      "date_precision": "timestamp",
+      "domain": "advanced_materials",
+      "domain_labels": {
+        "en": "Advanced Materials & Nanotechnology",
+        "zh": "新材料与纳米技术"
+      },
+      "en": {
+        "title": "Miniature brain implant uses heat and cold to control brain activity"
+      },
+      "id": "240fdbc8-fbf9-49d3-bb8e-a36fb3c40128",
+      "published_at": "2026-12-07T06:02:00Z",
+      "source": "Advanced Science News",
+      "url": "https://www.advancedsciencenews.com/miniature-brain-implant-uses-heat-and-cold-to-control-brain-activity/",
+      "zh": {
+        "title": "微型脑机植入物利用冷热交替来控制大脑活动"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/13/2451d5f3-a285-4db0-ace1-0c8de287c128/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/13/2451d5f3-a285-4db0-ace1-0c8de287c128/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Processing-in-Memory: How Global Chip Makers Are Breaking the Storage Wall"
+      },
+      "id": "2451d5f3-a285-4db0-ace1-0c8de287c128",
+      "published_at": "2026-12-13T06:31:20Z",
+      "source": "TMTPost 钛媒体",
+      "url": "https://www.tmtpost.com/8238585.html",
+      "zh": {
+        "title": "存算一体，全球芯片厂商的路线分野"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/12/4b2575fa-f30a-4b70-a3ab-bff5b74082c0/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/12/4b2575fa-f30a-4b70-a3ab-bff5b74082c0/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "OpenAI Introduces GPT-6.3 Astra with Native Audio and Video Understanding"
+      },
+      "id": "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+      "published_at": "2026-12-11T19:00:00Z",
+      "source": "OpenAI News",
+      "url": "https://openai.com/index/introducing-gpt-6-3-astra",
+      "zh": {
+        "title": "OpenAI 发布 GPT-6.3 Astra，支持原生音视频理解与持久模式"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/10/4cec40f9-0dc2-4f2f-985b-8ca79d3fcc57/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/10/4cec40f9-0dc2-4f2f-985b-8ca79d3fcc57/",
+      "date_precision": "timestamp",
+      "domain": "programmable_life",
+      "domain_labels": {
+        "en": "Biotech & Programmable Life",
+        "zh": "生物技术与可编程生命"
+      },
+      "en": {
+        "title": "Blocking a gene pair may boost cancer immunotherapy responses"
+      },
+      "id": "4cec40f9-0dc2-4f2f-985b-8ca79d3fcc57",
+      "published_at": "2026-12-10T01:56:15Z",
+      "source": "Broad Institute",
+      "url": "https://www.broadinstitute.org/news/blocking-gene-pair-may-boost-cancer-immunotherapy-responses",
+      "zh": {
+        "title": "科学家发现同时阻断一对基因能显著提升癌症免疫疗法效果"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/07/4d409635-6583-49f9-8d8c-ce15a8b675e9/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/07/4d409635-6583-49f9-8d8c-ce15a8b675e9/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "OpenAI’s chief scientist warns of runaway AI and calls for development limits"
+      },
+      "id": "4d409635-6583-49f9-8d8c-ce15a8b675e9",
+      "published_at": "2026-12-07T11:21:08Z",
+      "source": "MIT Technology Review AI",
+      "url": "https://www.technologyreview.com/2026/12/07/1151253/openais-chief-scientist-we-must-establish-a-stopping-point/",
+      "zh": {
+        "title": "OpenAI首席科学家警告人工智能失控风险并呼吁设定发展刹车点"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/09/4fa798c7-8287-4d2a-8658-0ee92e383529/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/09/4fa798c7-8287-4d2a-8658-0ee92e383529/",
+      "date_precision": "timestamp",
+      "domain": "neurotechnology",
+      "domain_labels": {
+        "en": "Neurotechnology & Human Interfaces",
+        "zh": "神经科技与人机接口"
+      },
+      "en": {
+        "title": "AI Tool Maps Shared Brain States Across People to Predict Seizures"
+      },
+      "id": "4fa798c7-8287-4d2a-8658-0ee92e383529",
+      "published_at": "2026-12-08T18:03:14Z",
+      "source": "Neuroscience News Neurotech",
+      "url": "https://neurosciencenews.com/ai-brain-states-seizures-32465/",
+      "zh": {
+        "title": "梅奥诊所开发通用AI大模型，能将不同人的脑电波对齐并提前四小时预测癫痫"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/07/558c367d-1ecc-4216-88d3-4e664194a4d7/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/07/558c367d-1ecc-4216-88d3-4e664194a4d7/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Harness Adapters for Open-Weight Models"
+      },
+      "id": "558c367d-1ecc-4216-88d3-4e664194a4d7",
+      "published_at": "2026-12-07T00:00:00Z",
+      "source": "Hugging Face",
+      "url": "https://huggingface.co/blog/harness-adapters-for-all",
+      "zh": {
+        "title": "开源模型的 harness 适配器训练方法与实践"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/08/80aa1d32-224a-4164-8edd-307b5a08c4fa/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/08/80aa1d32-224a-4164-8edd-307b5a08c4fa/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "Tech Giants Partner on AI Agents, Tesla Drops SpaceX Merger, and Alibaba Launches Video Model"
+      },
+      "id": "80aa1d32-224a-4164-8edd-307b5a08c4fa",
+      "published_at": "2026-12-08T00:41:13Z",
+      "source": "GeekPark 极客公园",
+      "url": "http://www.geekpark.net/news/375031",
+      "zh": {
+        "title": "科技巨头组建AI智能体联盟，特斯拉终止与SpaceX合并，阿里发布长视频模型"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/08/8c45a91a-dca6-4fda-93c6-467e3796abc4/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/08/8c45a91a-dca6-4fda-93c6-467e3796abc4/",
+      "date_precision": "timestamp",
+      "domain": "space_economy",
+      "domain_labels": {
+        "en": "Space Economy",
+        "zh": "太空经济"
+      },
+      "en": {
+        "title": "NASA's Roman Telescope reveals first public images of the cosmos"
+      },
+      "id": "8c45a91a-dca6-4fda-93c6-467e3796abc4",
+      "published_at": "2026-12-07T22:45:02Z",
+      "source": "Spaceflight Now",
+      "url": "https://spaceflightnow.com/2026/12/07/first-images-from-nasas-roman-telescope-capture-unprecedented-detail-of-the-cosmos/",
+      "zh": {
+        "title": "美国宇航局南希·格雷斯·罗曼太空望远镜发布首批宇宙全景图"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/09/992ad373-c8a7-4dba-8482-15a8e1b9dec6/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/09/992ad373-c8a7-4dba-8482-15a8e1b9dec6/",
+      "date_precision": "timestamp",
+      "domain": "agrifood_technology",
+      "domain_labels": {
+        "en": "Agriculture & Food Technology",
+        "zh": "农业与食品科技"
+      },
+      "en": {
+        "title": "Burro Secures $30 Million to Scale Outdoor Autonomous Robots"
+      },
+      "id": "992ad373-c8a7-4dba-8482-15a8e1b9dec6",
+      "published_at": "2026-12-09T12:49:00Z",
+      "source": "Future Farming",
+      "url": "https://www.futurefarming.com/tech-in-focus/field-robots/burro-invests-30-million-in-manufacturing-commercial-growth-and-autonomy/",
+      "zh": {
+        "title": "Burro 获 3000 万美元融资，加速户外农用机器人扩张"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/08/c0169704-66d2-42e6-b817-ba236794c848/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/08/c0169704-66d2-42e6-b817-ba236794c848/",
+      "date_precision": "timestamp",
+      "domain": "ai",
+      "domain_labels": {
+        "en": "Artificial Intelligence",
+        "zh": "人工智能"
+      },
+      "en": {
+        "title": "World Labs Unveils Atlas: A Unified AI Model for 3D Reconstruction and Generation"
+      },
+      "id": "c0169704-66d2-42e6-b817-ba236794c848",
+      "published_at": "2026-12-08T00:00:00Z",
+      "source": "World Labs",
+      "url": "https://worldlabs.ai/blog/atlas-paper",
+      "zh": {
+        "title": "World Labs 发布 Atlas：将 3D 重建与生成合二为一的 AI 模型"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/10/d95add9d-7a86-4e06-b4c0-73fc7043435d/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/10/d95add9d-7a86-4e06-b4c0-73fc7043435d/",
+      "date_precision": "timestamp",
+      "domain": "robotics_autonomy",
+      "domain_labels": {
+        "en": "Robotics & Autonomous Systems",
+        "zh": "机器人与自主系统"
+      },
+      "en": {
+        "title": "Startups That Build Robot Brains Instead of Bodies Are Attracting Capital"
+      },
+      "id": "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+      "published_at": "2026-12-10T06:47:08Z",
+      "source": "TMTPost 钛媒体",
+      "url": "https://www.tmtpost.com/8235309.html",
+      "zh": {
+        "title": "不造机器人、造大脑的公司，正在被资本追捧"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/10/e034857a-9422-41d8-9117-3d8f97bdf6e5/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/10/e034857a-9422-41d8-9117-3d8f97bdf6e5/",
+      "date_precision": "timestamp",
+      "domain": "quantum_technology",
+      "domain_labels": {
+        "en": "Quantum Technology",
+        "zh": "量子技术"
+      },
+      "en": {
+        "title": "Quantum Machines Launches Quanta Agentic AI System for Autonomous Quantum Processor Calibration"
+      },
+      "id": "e034857a-9422-41d8-9117-3d8f97bdf6e5",
+      "published_at": "2026-12-10T05:37:36Z",
+      "source": "Quantum Computing Report",
+      "url": "https://quantumcomputingreport.com/quantum-machines-launches-quanta-agentic-ai-system-for-autonomous-quantum-processor-bring-up-and-calibration/",
+      "zh": {
+        "title": "Quantum Machines 发布 Quanta 智能体 AI 系统，实现量子处理器自动校准"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/08/e46f98c5-2fd0-4ba0-a768-f85c789f76db/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/08/e46f98c5-2fd0-4ba0-a768-f85c789f76db/",
+      "date_precision": "timestamp",
+      "domain": "climate_water_environment",
+      "domain_labels": {
+        "en": "Climate, Water & Environmental Engineering",
+        "zh": "气候、水与环境工程"
+      },
+      "en": {
+        "title": "How climate change is affecting the Earth’s carbon sinks"
+      },
+      "id": "e46f98c5-2fd0-4ba0-a768-f85c789f76db",
+      "published_at": "2026-12-08T13:41:41Z",
+      "source": "Carbon Brief",
+      "url": "https://interactive.carbonbrief.org/carbon-sinks-explainer/index.html",
+      "zh": {
+        "title": "气候变化如何影响地球的碳汇"
+      }
+    },
+    {
+      "archive_url_en": "https://polyemergence.com/en/archive/2026/12/09/f55a17b8-0df3-444a-a307-7920ec83aa37/",
+      "archive_url_zh": "https://polyemergence.com/zh/archive/2026/12/09/f55a17b8-0df3-444a-a307-7920ec83aa37/",
+      "date_precision": "timestamp",
+      "domain": "energy_storage",
+      "domain_labels": {
+        "en": "Energy & Storage",
+        "zh": "新能源与能源储存"
+      },
+      "en": {
+        "title": "MIT to install Google quantum computer on campus by 2028"
+      },
+      "id": "f55a17b8-0df3-444a-a307-7920ec83aa37",
+      "published_at": "2026-12-09T11:30:00Z",
+      "source": "MIT Energy",
+      "url": "https://news.mit.edu/2026/mit-site-google-quantum-computer-new-quantum-systems-laboratory-1209",
+      "zh": {
+        "title": "麻省理工学院将于2028年在校园内安装谷歌量子计算机"
+      }
+    }
+  ],
+  "timezone": "Asia/Singapore",
+  "week_end": "2026-12-13",
+  "week_start": "2026-12-07",
+  "zh": {
+    "dek": "本期精选覆盖多模态大模型、3D世界生成、存算一体架构及具身智能分工，为您解析前沿进展与技术落地背景。",
+    "early_signals": [
+      {
+        "event_id": "weekly-478ff956f29bfdef",
+        "evidence_ids": [
+          "08a309c3-deeb-4894-899b-02536d15e3c8"
+        ],
+        "title": "物理学家成功将头发丝大小的机械梁冷却并对齐至接近量子状态",
+        "uncertainty": "在更大尺度或更复杂环境中隔离热噪声的技术边界尚待进一步探索。",
+        "what_changed": "麻省理工学院等机构的物理学家通过测量运动，将一根头发丝大小的微型悬臂梁降噪并带到了接近量子的状态。",
+        "why_it_matters": "这为研究宏观质量物体是否受重力量子效应影响提供了实验途径。"
+      },
+      {
+        "event_id": "weekly-734b3d68bb9bdaa3",
+        "evidence_ids": [
+          "f55a17b8-0df3-444a-a307-7920ec83aa37"
+        ],
+        "title": "麻省理工学院计划于 2028 年在校园安装谷歌量子计算机",
+        "uncertainty": "实验室建设进度及未来实际接入的研究项目成效尚待时间检验。",
+        "what_changed": "麻省理工学院与谷歌量子 AI 宣布，计划于 2028 年在新建的量子系统实验室中部署谷歌量子计算系统。",
+        "why_it_matters": "这是谷歌首次将量子硬件安装在大学实验室，为本地科研合作提供了实体支撑。"
+      },
+      {
+        "event_id": "weekly-1157eb1a6b79f873",
+        "evidence_ids": [
+          "8c45a91a-dca6-4fda-93c6-467e3796abc4"
+        ],
+        "title": "NASA 发布南希·格雷斯·罗曼太空望远镜首批宇宙图像",
+        "uncertainty": "各项科学仪器在长期太空运行中的校准状态与数据质量仍有待持续观测。",
+        "what_changed": "NASA 发布了罗曼太空望远镜拍摄的首批公众图像，包括船底座星云十亿像素全景图及星冕仪测试画面。",
+        "why_it_matters": "该望远镜的大视域和快速巡天能力有望加速暗能量、暗物质及系外行星的探测研究。"
+      },
+      {
+        "event_id": "weekly-11d3cbdaee075d7f",
+        "evidence_ids": [
+          "240fdbc8-fbf9-49d3-bb8e-a36fb3c40128"
+        ],
+        "title": "韩国开发出利用冷热交替控制大脑活动的微型植入物",
+        "uncertainty": "植入物在长期体内的生物相容性及组织热损伤风险仍需长期动物或临床试验验证。",
+        "what_changed": "韩国科学家开发出微型大脑植入物，通过精确加热或冷却来双向调节特定脑区的活动，并可同步记录神经信号。",
+        "why_it_matters": "这为研究神经回路功能及开发双向脑机接口技术提供了新的热刺激工具。"
+      },
+      {
+        "event_id": "weekly-1a574f21cbd12b96",
+        "evidence_ids": [
+          "992ad373-c8a7-4dba-8482-15a8e1b9dec6"
+        ],
+        "title": "农业机器人公司 Burro 完成 3000 万美元 C 轮融资",
+        "uncertainty": "在不同国家和复杂农场环境中的商业化投资回报周期仍受实际作业场景影响。",
+        "what_changed": "美国户外机器人制造商 Burro 宣布完成 3000 万美元 C 轮融资，用于扩大制造产能、拓展国际市场并训练户外导航模型。",
+        "why_it_matters": "此轮融资有助于其增加机器人车队规模，并通过真实运营数据持续优化多用途机器人的部署。"
+      }
+    ],
+    "follow_up": {
+      "available": false,
+      "items": [],
+      "note": "本期未作与上期的逐项对照。"
+    },
+    "lead": {
+      "evidence_ids": [
+        "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+        "c0169704-66d2-42e6-b817-ba236794c848",
+        "2451d5f3-a285-4db0-ace1-0c8de287c128",
+        "d95add9d-7a86-4e06-b4c0-73fc7043435d"
+      ],
+      "text": "本期精选展示了多模态大模型、3D重建生成及硬件架构的多项进展。OpenAI发布了具备原生音视频理解能力的GPT-6.3 Astra，World Labs推出了融合3D重建与生成的Atlas模型。同时，SK海力士等企业在存算一体与近存计算领域持续推进，而Microagi等创业公司则通过采集真实劳动数据切入机器人大脑训练，反映出产业链的专业化分工趋势。"
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-148c2d154c4e4b2d",
+        "evidence_ids": [
+          "4b2575fa-f30a-4b70-a3ab-bff5b74082c0"
+        ],
+        "title": "OpenAI 发布 GPT-6.3 Astra，支持原生音视频理解",
+        "uncertainty": "实际高负载环境下的稳定表现及长期运行成本尚待广泛验证。",
+        "what_changed": "OpenAI 发布旗舰模型 GPT-6.3 Astra，具备原生音视频感知能力及持久工作模式，并在多项编码和专业工作基准测试中取得较高分数。",
+        "why_it_matters": "原生多模态感知和持久模式有助于模型更好地处理复杂跨模态任务，提升开发与日常协作效率。"
+      },
+      {
+        "event_id": "weekly-51b5165f5f3369cf",
+        "evidence_ids": [
+          "c0169704-66d2-42e6-b817-ba236794c848"
+        ],
+        "title": "World Labs 发布 Atlas 模型，统一 3D 重建与生成",
+        "uncertainty": "代码和模型权重计划于 2027 年初开源，目前开源生态和实际效果仍待发布后检验。",
+        "what_changed": "World Labs 发布技术报告，介绍自回归扩散模型 Atlas，通过新型相机编码方案统一了 3D 重建与世界生成任务。",
+        "why_it_matters": "该模型为计算机视觉提供了能够处理大规模视频数据的统一架构，有望改善稀疏和密集视角合成表现。"
+      },
+      {
+        "event_id": "weekly-8da3630011dbe429",
+        "evidence_ids": [
+          "80aa1d32-224a-4164-8edd-307b5a08c4fa"
+        ],
+        "title": "科技巨头成立 AI 智能体联盟，蓝色起源完成首轮外部融资",
+        "uncertainty": "联盟标准的落地普及程度及商业航天各项具体项目的推进节奏尚具不确定性。",
+        "what_changed": "英伟达、微软和 OpenAI 宣布成立联盟推动 AI 智能体互通；同时蓝色起源完成超 100 亿美元融资，估值达 1400 亿美元。",
+        "why_it_matters": "智能体互通标准有助于降低多平台协作难度，而商业航天资本注入则支持了其后续火箭和卫星部署。"
+      },
+      {
+        "event_id": "weekly-10140cc8281f15fa",
+        "evidence_ids": [
+          "558c367d-1ecc-4216-88d3-4e664194a4d7"
+        ],
+        "title": "社区探索通过异步强化学习训练开源模型 harness 适配器",
+        "uncertainty": "不同适配器在多样化下游任务中的泛化能力仍需更多测试。",
+        "what_changed": "社区采用异步强化学习方法训练小型 harness 适配器，旨在帮助开源模型更高效地使用工具。",
+        "why_it_matters": "这有助于减少开源模型在智能体框架中的词元消耗，提高特定任务的成功率。"
+      },
+      {
+        "event_id": "weekly-d94e4152f366550d",
+        "evidence_ids": [
+          "4d409635-6583-49f9-8d8c-ce15a8b675e9"
+        ],
+        "title": "OpenAI 首席科学家呼吁为前沿模型训练设定暂停点",
+        "uncertainty": "各大领先实验室能否就具体的暂停标准和执行机制达成实质性协议尚不明朗。",
+        "what_changed": "OpenAI 首席科学家雅库布·帕乔基在采访中建议利用困惑度等指标作为透明基准，并在安全措施落后前为前沿模型训练设定暂停点。",
+        "why_it_matters": "这引发了业界对人工智能失控风险与实验室间协同监管的持续讨论。"
+      },
+      {
+        "event_id": "weekly-aa92b400a52c62c6",
+        "evidence_ids": [
+          "2451d5f3-a285-4db0-ace1-0c8de287c128"
+        ],
+        "title": "全球芯片厂商持续探索存算一体与近存计算架构",
+        "uncertainty": "高昂的研发投入与大规模商业化收入实现之间仍存在时间差与平衡考验。",
+        "what_changed": "SK海力士等厂商正推进在基底芯片中集成计算功能，业内通过近存计算和存内处理架构尝试缓解存储墙与功耗墙。",
+        "why_it_matters": "这些架构调整有助于减少数据在计算单元与存储器之间搬运带来的延迟与能耗。"
+      },
+      {
+        "event_id": "weekly-0e08ce4ee2a652c5",
+        "evidence_ids": [
+          "4cec40f9-0dc2-4f2f-985b-8ca79d3fcc57"
+        ],
+        "title": "布罗德研究所发现同时阻断 RNF19A/B 基因可增强癌症免疫疗法效果",
+        "uncertainty": "从基础实验室发现到临床治疗的安全性和有效性验证仍需大量后续研究。",
+        "what_changed": "研究人员发现同时关闭 RNF19A 和 RNF19B 这一对冗余基因，可使肿瘤细胞对免疫攻击更敏感。",
+        "why_it_matters": "这种双靶点策略有望克服单基因筛查中因代偿机制而漏掉的隐蔽基因组合，为癌症免疫治疗提供新方向。"
+      },
+      {
+        "event_id": "weekly-a5dce8a178ef5b0b",
+        "evidence_ids": [
+          "e034857a-9422-41d8-9117-3d8f97bdf6e5"
+        ],
+        "title": "Quantum Machines 发布 Quanta 智能体系统，实现量子处理器自动校准",
+        "uncertainty": "该系统在更广泛的多芯片试验台和非超导量子架构上的通用表现仍待验证。",
+        "what_changed": "Quantum Machines 推出了嵌入量子控制堆栈的 Quanta 智能体 AI 系统，能够无需人工干预地将原始量子处理器校准至门操作状态。",
+        "why_it_matters": "自动化校准有助于提升超导量子处理器的调试效率和单比特门保真度。"
+      },
+      {
+        "event_id": "weekly-4ecd48f433c6a4bd",
+        "evidence_ids": [
+          "e46f98c5-2fd0-4ba0-a768-f85c789f76db"
+        ],
+        "title": "Carbon Brief 发布文章分析气候变化对地球碳汇的影响",
+        "uncertainty": "未来几十年内碳汇吸收能力减弱的具体速率和临界点仍具科学复杂性。",
+        "what_changed": "Carbon Brief 发布了解析全球碳循环与碳汇现状的报告，指出气温上升和野火正在削弱海洋和森林的碳吸收能力。",
+        "why_it_matters": "这加深了对自然吸收体在未来变暖背景下面临的潜在线路风险的理解。"
+      },
+      {
+        "event_id": "weekly-dfe3fe1a20c8c324",
+        "evidence_ids": [
+          "4fa798c7-8287-4d2a-8658-0ee92e383529"
+        ],
+        "title": "梅奥诊所开发脑状态基础模型，可提前四小时预测癫痫",
+        "uncertainty": "跨不同人群及更广泛临床场景的泛化表现和长期安全性仍需后续临床验证。",
+        "what_changed": "梅奥诊所研究人员开发了脑状态基础模型（BFM），能够将不同患者的颅内脑电数据对齐到共享框架中，并在未知患者身上提前四小时识别出癫痫发作前兆。",
+        "why_it_matters": "这为未来结合闭环电刺激干预神经系统疾病提供了统一的映射工具。"
+      },
+      {
+        "event_id": "weekly-cebf15f77f3fd482",
+        "evidence_ids": [
+          "d95add9d-7a86-4e06-b4c0-73fc7043435d"
+        ],
+        "title": "德国机器人 AI 创业公司 Microagi 洽谈超 1 亿美元融资",
+        "uncertainty": "数据采集模式的商业可持续性以及软件模型跨多品牌硬件的适配能力仍待检验。",
+        "what_changed": "据报道，专注于通过人类劳动数据训练机器人大脑的德国创业公司 Microagi 正在洽谈超过 1 亿美元的新一轮融资。",
+        "why_it_matters": "这反映出具身智能行业正在出现硬件制造与软件大脑分离的专业分工趋势。"
+      }
+    ],
+    "next_watch": [
+      {
+        "evidence_ids": [
+          "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+          "558c367d-1ecc-4216-88d3-4e664194a4d7"
+        ],
+        "text": "多模态大模型在真实复杂代理任务中的长时稳定性与成本控制表现如何？"
+      },
+      {
+        "evidence_ids": [
+          "2451d5f3-a285-4db0-ace1-0c8de287c128"
+        ],
+        "text": "存算一体及近存计算架构在规模化AI集群部署中的良率与经济效益如何兑现？"
+      },
+      {
+        "evidence_ids": [
+          "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+          "992ad373-c8a7-4dba-8482-15a8e1b9dec6"
+        ],
+        "text": "具身智能领域中专注于大脑模型与数据采集的创业公司能否顺利建立商业闭环？"
+      },
+      {
+        "evidence_ids": [
+          "4fa798c7-8287-4d2a-8658-0ee92e383529"
+        ],
+        "text": "脑状态基础模型在跨人群、跨设备癫痫预测中的准确率和临床转化进展如何？"
+      }
+    ],
+    "synthesis": {
+      "consequence": {
+        "evidence_ids": [
+          "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+          "e034857a-9422-41d8-9117-3d8f97bdf6e5"
+        ],
+        "support": "selection_based",
+        "text": "具身智能与机器人产业正出现专业分工，如德国创业公司Microagi专注通过人类劳动数据训练机器人大脑，不直接制造本体，探索类似软件生态的商业模式。",
+        "title": "产业分工与智能体应用"
+      },
+      "evidence_ids": [
+        "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+        "c0169704-66d2-42e6-b817-ba236794c848",
+        "2451d5f3-a285-4db0-ace1-0c8de287c128",
+        "558c367d-1ecc-4216-88d3-4e664194a4d7",
+        "d95add9d-7a86-4e06-b4c0-73fc7043435d",
+        "e034857a-9422-41d8-9117-3d8f97bdf6e5"
+      ],
+      "intro": "这些进展表明，从大模型的多模态感知到存算一体与机器人分工，技术演进正由单一算法比拼转向软硬件协同与场景落地。",
+      "limits": "上述观察均基于各机构公开报道与测试数据，其实际商业回报、长期可靠性及规模化落地效果仍需后续验证。",
+      "signal": {
+        "evidence_ids": [
+          "4b2575fa-f30a-4b70-a3ab-bff5b74082c0",
+          "c0169704-66d2-42e6-b817-ba236794c848"
+        ],
+        "support": "selection_based",
+        "text": "多模态与世界模型正朝原生感知与统一生成演进，如OpenAI发布支持音视频理解的GPT-6.3 Astra，World Labs推出融合3D重建与生成的Atlas模型，展现出更强的跨模态处理能力。",
+        "title": "多模态与世界模型演进"
+      },
+      "structure": {
+        "evidence_ids": [
+          "2451d5f3-a285-4db0-ace1-0c8de287c128",
+          "558c367d-1ecc-4216-88d3-4e664194a4d7"
+        ],
+        "support": "selection_based",
+        "text": "硬件与算法层面通过架构创新应对性能瓶颈，例如SK海力士推进近存与存内计算以缓解存储墙，开源社区利用异步强化学习训练harness适配器优化开源模型工具调用效率。",
+        "title": "架构优化与硬件协同"
+      }
+    },
+    "title": "多模态模型升级与具身智能新分工"
+  }
+}
