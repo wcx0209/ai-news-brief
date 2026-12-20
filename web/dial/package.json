@@ -1,0 +1,15 @@
+{
+  "name": "polyemergence-field-dial",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test geometry.test.js",
+    "build": "esbuild index.js --bundle --format=esm --target=es2020 --minify --legal-comments=inline --splitting --entry-names=field-dial-v1 --chunk-names=scene-[hash] --supported:template-literal=false --outdir=../public/assets/dial"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

@@ -1070,6 +1070,9 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
             link = f'<a data-ai-edition class="tech-news-link" href="{href}">{label} ↗</a>'
             homepage = re.sub(r'(<section\b[^>]*\bid="fields"[^>]*>)', lambda m: m[0] + link, homepage, count=1)
         home.write_text(homepage, encoding="utf-8")
+        # Only the homepage needs the animated selector. Keep its assets out
+        # of the shared template for both static and rolling editions.
+        shell = re.sub(r'(?m)^[ \t]*<(?:link|script)\b[^>]*\sdata-home-dial>(?:</script>)?\n', "", shell)
         destination = public / hub_path(locale).lstrip("/") / "index.html"
         destination.parent.mkdir(parents=True, exist_ok=True)
         def hub_at(at):

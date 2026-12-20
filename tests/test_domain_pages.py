@@ -67,6 +67,30 @@ class DomainPagesTests(unittest.TestCase):
         sources.write_text("SOURCES = " + repr(self.sources), encoding="utf-8")
         return registry, feed, sources
 
+    def test_dial_assets_stay_on_both_homepages_across_repeated_exports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            inputs = self.export_fixture(public, self.domains)
+            for locale in ("en", "zh"):
+                template = (ROOT / "web/public" / locale / "index.html").read_text(encoding="utf-8")
+                (public / locale / "index.html").write_text(template, encoding="utf-8")
+            for _ in range(2):
+                pages.export(public, *inputs, now=self.now)
+                for locale in ("en", "zh"):
+                    folder = public / locale
+                    home = (folder / "index.html").read_text(encoding="utf-8")
+                    self.assertEqual(home.count("data-home-dial"), 2)
+                    self.assertRegex(home, r'/styles\.css[^>]*>\s*<link rel="stylesheet" href="/assets/dial/[^"]+\.css" data-home-dial>')
+                    self.assertRegex(home, r'/app\.js[^>]*></script>\s*<script type="module" src="/assets/dial/[^"]+\.js" data-home-dial></script>')
+                    self.assertIn(f'<a class="field-card" href="/{locale}/fields/ai/#brief">', home)
+                    for path in ("fields/ai", "fields/programmable_life", "tech-news"):
+                        for filename in ("index.html", "rolling.json"):
+                            content = (folder / path / filename).read_text(encoding="utf-8")
+                            self.assertNotIn("data-home-dial", content)
+                            self.assertNotIn("/assets/dial/", content)
+                            self.assertIn("/styles.css", content)
+                            self.assertIn("/app.js", content)
+
     def test_current_weekly_entry_follows_edition_and_selected_fields(self):
         with tempfile.TemporaryDirectory() as directory:
             public = Path(directory)
