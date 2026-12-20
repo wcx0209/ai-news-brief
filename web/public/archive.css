@@ -295,3 +295,31 @@
 @media (max-width: 480px) {
   :is(.archive-explore-image, .archive-recommendation-image) .editorial-artwork { height: auto; aspect-ratio: 16 / 9; }
 }
+
+/* AI topic editions */
+.archive-period-nav.topic-nav { flex-wrap: wrap; justify-content: flex-start; gap: 0 24px; }
+.topic-overview { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 4vw, 56px); overflow-wrap: anywhere; }
+.topic-latest:only-child { grid-column: 1 / -1; max-width: 780px; }
+.topic-overview .section-index { color: #a63813; margin-bottom: 14px; letter-spacing: .06em; text-transform: uppercase; }
+:is(.topic-overview, .topic-timeline) h2 { margin: 0; font-size: clamp(25px, 2.6vw, 38px); line-height: 1.18; letter-spacing: -.025em; }
+:is(.topic-overview, .topic-timeline) p:not(.section-index) { margin: 15px 0 0; color: #404040; font-size: 16px; line-height: 1.7; }
+:is(.topic-overview, .topic-timeline) ul { margin: 0; padding: 0; list-style: none; }
+:is(.topic-overview, .topic-timeline) a { text-decoration-color: var(--orange); text-underline-offset: .18em; }
+:is(.topic-overview, .topic-timeline) a:hover { color: #a63813; }
+:is(.topic-overview, .topic-timeline) a:focus-visible { outline: 3px solid #cf4a16; outline-offset: 3px; }
+.topic-source, .topic-comparison li div { display: block; margin-top: 8px; color: #555; font-size: 13px; font-weight: 500; line-height: 1.6; }
+.topic-comparison { padding-left: clamp(20px, 3vw, 42px); border-left: 1px solid #cbc8c0; }
+.topic-comparison h2 { font-size: clamp(22px, 2vw, 28px); }
+.topic-comparison li { margin-top: 16px; padding-top: 14px; border-top: 1px solid #cbc8c0; font-size: 15px; font-weight: 700; line-height: 1.45; }
+.topic-timeline { margin-top: 44px; padding-top: 26px; border-top: 3px solid var(--carbon); scroll-margin-top: 96px; overflow-wrap: anywhere; }
+.topic-day { display: grid; grid-template-columns: 24% 1fr; gap: 24px; padding: 24px 0; border-bottom: 1px solid #cbc8c0; }
+.topic-day h3 { margin: 0; font-size: 16px; line-height: 1.55; }
+.topic-day li { font-size: 18px; font-weight: 700; line-height: 1.45; }
+.topic-day li + li { margin-top: 21px; }
+.topic-day li > a, .topic-latest h2 a { text-decoration: none; }
+@media (max-width: 840px) {
+  .archive-period-nav.topic-nav { gap: 0 18px; margin-bottom: 24px; padding-bottom: 12px; }
+  .topic-overview, .topic-day { grid-template-columns: minmax(0, 1fr); }
+  .topic-comparison { padding: 22px 0 0; border-left: 0; border-top: 1px solid #cbc8c0; }
+  .topic-day { gap: 14px; }
+}

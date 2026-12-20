@@ -13,6 +13,8 @@ class AiTopicTests(unittest.TestCase):
             fixture("exchange", "ai", "Gemini cryptocurrency exchange adopts AI"),
             fixture("artist", "ai", "A painting by Claude Monet"),
             fixture("other", "ai", "An OpenAIWrapper library"),
+            fixture("weather", "ai", "Mistral wind over the Mediterranean"),
+            fixture("other-library", "ai", "QwenWrapper"),
             fixture("hardware", "robotics_autonomy", "OpenAI demo"),
         ]
         records[0]["en"]["summary"] = "A paragraph also mentioning OpenAI."
@@ -22,6 +24,71 @@ class AiTopicTests(unittest.TestCase):
         topics = ai_topics.collect([joint, deepseek])
         self.assertEqual(topics, {"openai": [joint], "anthropic": [joint],
                                   "gemini": [joint], "deepseek": [deepseek]})
+
+    def test_bilingual_comparisons_link_to_the_actual_sources_and_each_other(self):
+        names = {"openai": "ChatGPT", "anthropic": "Claude Code", "deepseek": "DeepSeek",
+                 "gemini": "Google Gemini", "qwen": "Qwen4-35B", "mistral": "Mistral AI", "nvidia": "英伟达"}
+        self.assertEqual(set(names), set(ai_topics.NAMES))
+        records = []
+        for slug, name in names.items():
+            for index, url in enumerate(ai_topics.NOTES[slug].sources):
+                row = fixture(f"{slug}-{index}", "ai", f"{name} & tools {index}")
+                row["url"] = url
+                records.append(row)
+        topics = ai_topics.collect(records)
+        self.assertEqual(set(names), set(topics))
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            for locale in ("en", "zh"):
+                ai_topics.render(output, locale, topics, archive)
+                for slug, items in topics.items():
+                    page = (output / locale / "topics" / slug / "index.html").read_text()
+                    data = structured_data(page)
+                    note = ai_topics.NOTES[slug]
+                    title, text = note.en if locale == "en" else note.zh
+                    self.assertEqual(page.count("<h1>"), 1)
+                    self.assertIn(f"<h2>{archive.esc(title)}</h2>", page)
+                    self.assertIn(f"<p>{archive.esc(text)}</p>", page)
+                    self.assertEqual(data["hasPart"]["text"], text)
+                    self.assertEqual(data["hasPart"]["url"], data["url"] + "#comparison")
+                    self.assertEqual([cite["url"] for cite in data["hasPart"]["citation"]], list(note.sources))
+                    self.assertEqual(data["mainEntity"]["numberOfItems"], 2)
+                    for item in items:
+                        self.assertIn(f'href="{item["url"]}"', page)
+                    for sibling in set(topics) - {slug}:
+                        self.assertIn(f'href="{archive.topic_path(locale, sibling)}"', page)
+
+    def test_omit_note_if_a_report_is_missing_unsafe_or_has_no_source_date(self):
+        first, second = [dict(fixture(str(n), "ai", "OpenAI news"), url=url)
+                         for n, url in enumerate(ai_topics.NOTES["openai"].sources)]
+        for change in (None, {"url": "javascript:bad()"}, {"source_published": None}, {"date_basis": "first_seen"}):
+            items = [first] if change is None else [first, {**second, **change}]
+            with tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                ai_topics.render(output, "en", ai_topics.collect(items), archive)
+                page = (output / "en/topics/openai/index.html").read_text()
+                self.assertNotIn('id="comparison"', page)
+                self.assertNotIn("hasPart", structured_data(page))
+                self.assertNotIn("javascript:bad()", page)
+                self.assertIn('id="timeline"', page)
+                self.assertNotIn("/topics/anthropic/", page)
+
+    def test_topic_modified_dates_match_sitemap_and_change_only_with_content(self):
+        row = fixture("news", "ai", "OpenAI news")
+        self.assertEqual(ai_topics.modified_at([row]), ai_topics.EDITED_AT)
+        reviewed = ai_topics.EDITED_AT + timedelta(days=1)
+        row["evidence"] = {"reviewed_at": reviewed.isoformat()}
+        topics = ai_topics.collect([row])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            ai_topics.render(output, "en", topics, archive)
+            page = (output / "en/topics/openai/index.html").read_text()
+            data = structured_data(page)
+            self.assertEqual(archive.parse_datetime(data["dateModified"]), reviewed)
+            archive.render_sitemap(output, {row["published"].date(): [row]}, topics)
+            sitemap = archive.ET.parse(output / "archive-sitemap.xml")
+            dates = {node.findtext("{*}loc"): node.findtext("{*}lastmod") for node in sitemap.getroot()}
+            self.assertEqual(archive.parse_datetime(dates[data["url"]]), reviewed)
 
     def test_bilingual_timeline_and_seven_day_boundaries(self):
         records = []

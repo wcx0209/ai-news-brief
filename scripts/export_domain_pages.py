@@ -829,6 +829,8 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
         coverage_title = "How we select AI news" if locale == "en" else "我们如何筛选 AI 新闻"
         rss_label = "Subscribe to AI news via RSS" if locale == "en" else "订阅 AI 新闻 RSS"
         source_note += f' <a href="{field_path(locale, "ai")}feed.xml">{rss_label} ↗</a>'
+        label = "Cite or embed headlines" if locale == "en" else "引用与嵌入标题"
+        source_note += f' · <a href="/{locale}/syndication/">{label} →</a>'
     evergreen = (f'<div><p class="section-index">{heading}</p><h2>{coverage_title}</h2><p>{esc(copy["intro"])}</p>'
                  + (f'<p class="field-scope">{esc(copy["scope"])}</p>' if copy["scope"] else "")
                  + f'<p><a class="tech-news-hub-link" href="{hub_path(locale)}">{"Tech News: all fields" if locale == "en" else "科技新闻总览：所有领域"}</a> · <a href="/{locale}/archive/">{"Browse historical editions" if locale == "en" else "浏览历史归档"} →</a> · <a href="/{locale}/standards/">{"Editorial standards" if locale == "en" else "编辑标准"}</a></p></div>'
@@ -979,6 +981,7 @@ def export_agent_directory(public, domains):
         lines.append(f"- [{en}]({SITE}{field_path('en', key)}) · [{zh}]({SITE}{field_path('zh', key)}) · domain={key}")
     lines += ["", "## Data and tools", ""]
     for label, path in (
+        ("Citing and embedding AI headlines", "/en/syndication/"), ("中文引用与嵌入指南", "/zh/syndication/"),
         ("Developer documentation", "/developers/"), ("OpenAPI specification", "/api/v1/openapi.json"),
         ("MCP server", "/mcp"), ("Methodology", "/api/v1/methodology"), ("Sources", "/api/v1/sources"),
         ("Archive search example", "/api/v1/search?q=AI&lang=en"),
@@ -990,6 +993,46 @@ def export_agent_directory(public, domains):
                   f"- [News RSS ({lang})]({SITE}/feed-{lang}.xml)",
                   f"- [Weekly RSS ({lang})]({SITE}/weekly-{lang}.xml)"]
     (public / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def rolling_deadlines(feed, domains, now):
+    """A public item can leave the edition, never enter it before collection."""
+    deadlines = {d["id"]: set() for d in domains}
+    for story in feed.get("items", []):
+        key = item_domain(story, domains)
+        stamp = parse_datetime(story.get("source_published_at") or story.get("published_at"))
+        if key not in deadlines or not stamp or not now - WINDOW <= stamp <= now:
+            continue
+        # Inclusive at exactly 48 hours, like the REST API and browser.
+        expires = int((stamp + WINDOW).timestamp() * 1000) + 1
+        deadlines[key].add(expires)
+        if story.get("category") == "academia":
+            # The daily academic quota is shared by all fields.
+            for field in domains:
+                deadlines[field["id"]].add(expires)
+    return deadlines
+
+
+def write_rolling_page(destination, initial, deadlines, render):
+    """Store time-selected HTML without keeping dozens of full page copies.
+
+    Split only for compression. Joining the indexed text fragments must yield
+    the byte-for-byte output of our normal renderer, with or without JS.
+    """
+    fragments, versions = {}, []
+    split = re.compile(r'(?=<article |</article>|<div id="|<p data-copy="promise"|<a class="choose-field-link"|'
+                       r'<span id="update-status"|<div class="hero-ticker"|<section |</section>|<script |</script>|'
+                       r'"dateModified":|"numberOfItems":|"position":|,"name":|<p class="tech-news-|<h3 class="edition-subheading")')
+
+    def add(stamp, html):
+        parts = [fragments.setdefault(chunk, len(fragments)) for chunk in split.split(html) if chunk]
+        if not versions or parts != versions[-1][1]:
+            versions.append([stamp, parts])
+    add(0, initial)
+    for deadline in sorted(deadlines):
+        add(deadline, render(datetime.fromtimestamp(deadline / 1000, timezone.utc)))
+    payload = {"parts": list(fragments), "versions": versions}
+    destination.with_name("rolling.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def export(public, registry_path, feed_path, sources_path, articles_path=None, now=None, observations_path=None):
@@ -1007,6 +1050,11 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
     observations_path = Path(observations_path) if observations_path else public / "data/observations.json"
     observations = json.loads(observations_path.read_text(encoding="utf-8")) if observations_path.is_file() else {}
     weekly = latest_published_weekly(public)
+    deadlines = rolling_deadlines(feed, domains, now)
+    # A malformed future-dated item must not become visible merely because
+    # a projected page has a later clock than the actual export.
+    published_feed = {**feed, "items": [i for i in feed.get("items", [])
+                      if (parse_datetime(i.get("source_published_at") or i.get("published_at")) or now) <= now]}
     urls, lastmods = [], {}
     for locale in ("en", "zh"):
         home = public / locale / "index.html"
@@ -1024,18 +1072,26 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
         home.write_text(homepage, encoding="utf-8")
         destination = public / hub_path(locale).lstrip("/") / "index.html"
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(render_hub_page(shell, locale, domains, feed, sources, now, ai_links), encoding="utf-8")
+        def hub_at(at):
+            return render_hub_page(shell, locale, domains, published_feed, sources, at, ai_links)
+        hub = hub_at(now)
+        destination.write_text(hub, encoding="utf-8")
+        write_rolling_page(destination, hub, set().union(*deadlines.values()), hub_at)
         urls.append(SITE + hub_path(locale))
         for domain in domains:
             path = field_path(locale, domain["id"])
             destination = public / path.lstrip("/") / "index.html"
             destination.parent.mkdir(parents=True, exist_ok=True)
-            page = render_field_page(shell, domain, locale, domains, feed, sources, corpus, public, now, observations)
+            def field_at(at):
+                page = render_field_page(shell, domain, locale, domains, published_feed, sources, corpus, public, at, observations)
+                return sync_latest_weekly_link(page, locale, weekly, domain["id"])
+            page = field_at(now)
             if domain["id"] == "ai":
                 ai_graph = page_graph(page)
                 write_ai_rss(destination.with_name("feed.xml"), ai_graph, locale)
                 lastmods[SITE + path] = ai_graph[-2].get("dateModified")
-            destination.write_text(sync_latest_weekly_link(page, locale, weekly, domain["id"]), encoding="utf-8")
+            destination.write_text(page, encoding="utf-8")
+            write_rolling_page(destination, page, deadlines[domain["id"]], field_at)
             urls.append(SITE + path)
     namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
     ET.register_namespace("", namespace)

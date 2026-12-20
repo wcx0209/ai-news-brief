@@ -9,6 +9,8 @@ dist/
 
 # Runtime data (cookies, browser profile, local DBs, flags)
 data/
+!functions/data/
+!functions/data/latest.json.js
 !web/public/data/
 !web/public/data/latest.json
 logs/

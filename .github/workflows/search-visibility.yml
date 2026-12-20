@@ -4,6 +4,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "37 */3 * * *"
+  workflow_run:
+    workflows: ["Polyemergence daily brief"]
+    branches: [main]
+    types: [completed]
 
 permissions:
   contents: read
@@ -14,7 +18,13 @@ concurrency:
 
 jobs:
   monitor:
-    if: github.ref == 'refs/heads/main' && vars.GSC_WIF_PROVIDER != '' && vars.GSC_SERVICE_ACCOUNT != ''
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.GSC_WIF_PROVIDER != '' && vars.GSC_SERVICE_ACCOUNT != '' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -38,7 +48,7 @@ jobs:
           workload_identity_provider: ${{ vars.GSC_WIF_PROVIDER }}
           service_account: ${{ vars.GSC_SERVICE_ACCOUNT }}
           create_credentials_file: true
-      - name: Check indexing milestones and search impressions
+      - name: Check article indexing and compare AI news queries and channel traffic
         env: &database
           INBRIEF_SUPABASE_DB_URL: ${{ secrets.INBRIEF_SUPABASE_DB_URL }}
         run: |
@@ -51,7 +61,9 @@ jobs:
           echo "Monitoring completed. Read the private report in Supabase." >> "$GITHUB_STEP_SUMMARY"
 
   discover:
-    if: github.ref == 'refs/heads/main' && (vars.GSC_WIF_PROVIDER == '' || vars.GSC_SERVICE_ACCOUNT == '')
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'workflow_run' &&
+      (vars.GSC_WIF_PROVIDER == '' || vars.GSC_SERVICE_ACCOUNT == '')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

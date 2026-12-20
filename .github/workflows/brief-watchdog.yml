@@ -1,0 +1,48 @@
+name: Public feed freshness
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      audit_only:
+        description: Check public pages without requesting a missing collection
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: polyemergence-brief-watchdog
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main' && github.repository == 'wcx0209/ai-news-brief'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/collection_clock.py
+            scripts/verify_freshness.py
+            config/daily-last-success.txt
+            web/public/data/latest.json
+          sparse-checkout-cone-mode: false
+      - id: clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/collection_clock.py --watch
+      - name: Request the missing edition
+        if: steps.clock.outputs.due == 'true' && !inputs.audit_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLOT: ${{ steps.clock.outputs.slot }}
+        run: gh workflow run daily-brief.yml --repo "$GITHUB_REPOSITORY" --ref main -f recovery_slot="$SLOT"
+      - name: Verify public HTML, RSS, JSON and Google News dates
+        run: python3 scripts/verify_freshness.py

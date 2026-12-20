@@ -55,6 +55,13 @@
 /*/fields/ai/feed.xml
   Content-Type: application/rss+xml; charset=utf-8
 
+/*/rolling.json
+  X-Robots-Tag: noindex
+
+/ai-headlines.js
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
 /archive-sitemap.xml
   Cache-Control: no-cache, must-revalidate
 

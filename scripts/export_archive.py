@@ -29,6 +29,7 @@ from export_public_feed import image_fields, merge_image_fields
 from editorial_artwork import editorial_artwork_path, editorial_caption
 from content_language import safe_localized_fields
 from article_search_context import article_search_context
+from ai_article_context import article_comparison
 
 
 SITE = "https://polyemergence.com"
@@ -877,7 +878,41 @@ def search_context_html(context, locale):
     return f'<section class="archive-prose archive-search-context" aria-labelledby="article-reading-guide"><h2 id="article-reading-guide">{esc(context["heading"])}</h2>{points}{source}</section>'
 
 
-def story_html(record, locale, detail=False, *, link_field=True):
+def comparison_html(record, records, locale):
+    comparison = article_comparison(record, records, locale)
+    if not comparison:
+        return ""
+    heading, analysis, previous = comparison
+    previous_day = previous["published"].astimezone(LOCAL_TZ).date()
+    earlier = article_path(locale, previous_day, previous)
+    label = "PolyEmergence analysis" if locale == "en" else "多重涌现解读"
+    read = "Read the earlier summary" if locale == "en" else "阅读此前摘要"
+    sources = []
+    for report in (previous, record):
+        published = report["source_published"].astimezone(LOCAL_TZ)
+        sources.append(
+            f'<a href="{esc(safe_url(report["url"]))}" target="_blank" rel="noopener noreferrer">'
+            f'{esc(report["source"])} · <time datetime="{published.isoformat()}">{published:%Y-%m-%d %H:%M} SGT</time> ↗</a>'
+        )
+    return (
+        f'<section class="archive-prose archive-comparison" aria-labelledby="article-comparison">'
+        f'<h2 id="article-comparison">{esc(heading)}</h2><p><strong>{label}</strong><br>{esc(analysis)}</p>'
+        f'<p><small>{sources[0]} → {sources[1]}<br><a href="{esc(earlier)}">{read} →</a></small></p></section>'
+    )
+
+
+def summary_citation_html(record, locale, title, day):
+    url = esc(SITE + article_path(locale, day, record))
+    published = record["site_published"].astimezone(LOCAL_TZ)
+    label = "Cite this summary" if locale == "en" else "引用这篇摘要"
+    return (
+        f'<details class="screening-details" data-cite-summary><summary>{label}</summary>'
+        f'<p class="archive-prose">PolyEmergence (<time datetime="{published.isoformat()}">{published:%Y-%m-%d}</time>). '
+        f'<cite>{esc(title)}</cite>. <a href="{url}" rel="bookmark">{url}</a></p></details>'
+    )
+
+
+def story_html(record, locale, detail=False, *, link_field=True, records=()):
     record = language_safe_record(record)
     c = COPY[locale]
     text = record[locale]
@@ -920,6 +955,7 @@ def story_html(record, locale, detail=False, *, link_field=True):
     context = article_reading_context(record).get(locale)
     context_html = f'<p class="story-context"><strong>{"Observation focus (editorial lens)" if locale == "en" else "观察重点（编辑视角）"}</strong> {esc(context)}</p>' if context else ""
     dek_html = ""
+    citation = ""
     if detail:
         if search_context:
             dek, body = search_context["description"], text["full"] or text["summary"]
@@ -927,6 +963,9 @@ def story_html(record, locale, detail=False, *, link_field=True):
             dek, body = detail_dek(text, locale)
         dek_html = f'<p class="archive-dek">{esc(dek)}</p>' if dek else ""
         summary_html = archive_figure(record, locale) + archive_prose(body)
+        if domain == "ai":
+            summary_html += comparison_html(record, records, locale)
+            citation = summary_citation_html(record, locale, detail_title, day)
     else:
         summary_label = "Read full summary" if locale == "en" else "阅读完整摘要"
         summary_html = f'<p class="archive-summary">{esc(archive_excerpt(text, locale))}</p><a class="archive-summary-link" href="{article_path(locale, day, record)}">{summary_label} →</a>'
@@ -938,7 +977,7 @@ def story_html(record, locale, detail=False, *, link_field=True):
 <{heading}>{title_html}</{heading}>
 {dek_html}{provenance}
 <div class="story-related">{related}</div>{search_html}{summary_html}
-{screening_html}{trust_box(record, locale)}<div class="archive-story-footer"><div class="archive-tags">{tags}</div><div class="archive-actions">{share_button}<a class="archive-original" href="{esc(safe_url(record['url']))}" target="_blank" rel="noopener noreferrer">{esc(c['original'])} ↗</a></div></div></article>'''
+{screening_html}{citation}{trust_box(record, locale)}<div class="archive-story-footer"><div class="archive-tags">{tags}</div><div class="archive-actions">{share_button}<a class="archive-original" href="{esc(safe_url(record['url']))}" target="_blank" rel="noopener noreferrer">{esc(c['original'])} ↗</a></div></div></article>'''
 
 
 def render_daily(output, locale, day, items, ordered_days):
@@ -1145,6 +1184,15 @@ def source_citation(record):
     return {"isBasedOn": url, "citation": work}
 
 
+def comparison_modified(record, records, previous):
+    # The initial twelve analyses were added together. Never use build time
+    # or change the original story's publication date when re-exporting.
+    revised = datetime(2026, 12, 20, 10, 10, tzinfo=timezone.utc)
+    if previous < revised and article_comparison(record, records, "en"):
+        return revised
+    return previous
+
+
 def render_article(output, locale, record, records=None):
     record = language_safe_record(record)
     c = COPY[locale]
@@ -1173,7 +1221,7 @@ def render_article(output, locale, record, records=None):
             f'<time datetime="{site_time.isoformat()}">{site_time:%Y-%m-%d %H:%M} SGT</time>'
             f'{" · " + esc(legacy_note) if legacy_note else ""}</p>')
     back = archive_field_path(locale, domain) if record.get("legacy_only") else archive_path(locale, day)
-    body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a>{field_link}{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True, link_field=domain != "ai")}</section>{continue_reading_html(record, records or [], locale)}'''
+    body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a>{field_link}{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True, link_field=domain != "ai", records=records or ())}</section>{continue_reading_html(record, records or [], locale)}'''
     if domain == "ai":
         schema_image = archive_source_image(image_fields(record))
     else:
@@ -1186,7 +1234,8 @@ def render_article(output, locale, record, records=None):
         **({"image": [schema_image]} if schema_image != "#" else {}),
         "@id": canonical + "#" + anchor_for(record),
         "datePublished": site_time.isoformat(),
-        "dateModified": (record.get("evidence") or {}).get("reviewed_at") or site_time.isoformat(), "inLanguage": c["lang"],
+        "dateModified": comparison_modified(record, records or (), max(site_time,
+            parse_datetime((record.get("evidence") or {}).get("reviewed_at") or site_time))).isoformat(), "inLanguage": c["lang"],
         "articleSection": CATEGORY_LABELS[locale][record["category"]],
         "about": {"@type": "Thing", "name": field_label, "url": SITE + field_path(locale, domain)},
         "keywords": record["tags"],
@@ -1427,10 +1476,10 @@ def render_sitemap(output, grouped, topics=None):
         add_page(lambda locale: daily_brief_path(locale, day), max(map(updated, editions[day])), daily=True)
     ET.ElementTree(daily_map).write(output / "ai-daily-sitemap.xml", encoding="utf-8", xml_declaration=True)
     for slug, items in (topics or {}).items():
-        add_page(lambda locale: topic_path(locale, slug), max(map(updated, items)))
+        add_page(lambda locale: topic_path(locale, slug), ai_topics.modified_at(items))
     for day in sorted(grouped, reverse=True):
         for record in grouped[day]:
-            add_page(lambda locale: article_path(locale, day, record), updated(record))
+            add_page(lambda locale: article_path(locale, day, record), comparison_modified(record, records, updated(record)))
     for category in CATEGORY_ORDER:
         items = [record for record in records if (record_domain(record) == "programmable_life" if category == "biotech" else record["category"] == category)]
         add_page(lambda locale: topic_path(locale, category), max(map(updated, items), default=None))
@@ -1441,7 +1490,7 @@ def render_sitemap(output, grouped, topics=None):
             # Page boundaries can shift when newer stories arrive. We have no
             # per-page change history, so omit the optional lastmod here.
             add_page(lambda locale: archive_field_path(locale, domain, page=page))
-    for name in ("standards", "corrections"):
+    for name in ("standards", "corrections", "syndication"):
         add_page(lambda locale: f"/{locale}/{name}/")
     ET.ElementTree(root).write(output / "archive-sitemap.xml", encoding="utf-8", xml_declaration=True)
 

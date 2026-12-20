@@ -1,8 +1,13 @@
 name: Polyemergence daily brief
+run-name: ${{ inputs.recovery_slot && format('Recover {0}', inputs.recovery_slot) || (inputs.refresh_only && 'Refresh published pages' || 'Polyemergence daily brief') }}
 
 on:
   workflow_dispatch:
     inputs:
+      recovery_slot:
+        description: Automatic recovery only. Leave blank for a manual run.
+        type: string
+        default: ""
       refresh_only:
         description: Re-export stored news and observations without new collection or LLM calls
         type: boolean
@@ -19,7 +24,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  clock:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      slot: ${{ steps.gate.outputs.slot }}
+      due: ${{ steps.gate.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/collection_clock.py
+            config/daily-last-success.txt
+          sparse-checkout-cone-mode: false
+      - id: gate
+        env:
+          REQUESTED_SLOT: ${{ inputs.recovery_slot }}
+        run: python3 scripts/collection_clock.py
+
   collect:
+    needs: clock
+    if: needs.clock.outputs.due == 'true' || (github.event_name == 'workflow_dispatch' && !inputs.recovery_slot)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -33,6 +63,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -92,7 +124,13 @@ jobs:
         run: python scripts/export_domain_pages.py --output web/public
 
       - name: Commit refreshed feed
+        env:
+          SLOT: ${{ needs.clock.outputs.slot }}
         run: |
+          if [ "${{ inputs.refresh_only }}" != "true" ]; then
+            printf '%s\n' "$SLOT" > config/daily-last-success.txt
+            git add config/daily-last-success.txt
+          fi
           git config user.name "polyemergence-bot"
           git config user.email "polyemergence-bot@users.noreply.github.com"
           git add web/public/llms.txt web/public/data/latest.json web/public/data/articles.json web/public/data/observations.json web/public/sitemap.xml web/public/archive-sitemap.xml web/public/ai-daily-sitemap.xml web/public/news-sitemap.xml web/public/field-sitemap.xml web/public/feed-en.xml web/public/feed-zh.xml web/public/en/index.html web/public/zh/index.html web/public/en/archive web/public/zh/archive web/public/en/daily-ai-news web/public/zh/ai-news-daily web/public/en/topics web/public/zh/topics web/public/en/fields web/public/zh/fields web/public/en/tech-news web/public/zh/tech-news

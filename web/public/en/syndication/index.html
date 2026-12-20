@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cite and embed AI news | PolyEmergence</title>
+  <meta name="description" content="Subscribe to the AI news feed, cite a dated summary or display three current AI headlines on your website.">
+  <link rel="canonical" href="https://polyemergence.com/en/syndication/">
+  <link rel="alternate" hreflang="en" href="https://polyemergence.com/en/syndication/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://polyemergence.com/zh/syndication/">
+  <link rel="alternate" hreflang="x-default" href="https://polyemergence.com/en/syndication/">
+  <link rel="alternate" type="application/rss+xml" title="AI News" href="https://polyemergence.com/en/fields/ai/feed.xml">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/developer.css?v=1">
+  <link rel="stylesheet" href="/syndication.css">
+  <script defer src="/syndication.js"></script>
+</head>
+<body>
+<header><a href="/en/"><img src="/assets/logo-en-reverse.svg" alt="PolyEmergence"></a>
+<nav><a href="/en/fields/ai/">AI news</a><a href="/zh/syndication/" lang="zh-Hans">中文</a></nav></header>
+<main>
+  <section class="hero">
+    <p class="kicker">POLYEMERGENCE · FOR PUBLISHERS</p>
+    <h1>AI news for<br><em>your readers.</em></h1>
+    <p class="lede">Subscribe to the AI news feed, cite a dated summary or display three current AI headlines on your website.</p>
+    <nav><a href="#feed">RSS</a><a href="#cite">Citations</a><a href="#embed">Live headlines</a></nav>
+  </section>
+  <section class="split" id="feed">
+    <div><p class="index">01 / RSS</p><h2>Follow the feed</h2></div>
+    <div class="panel"><p>Paste this address into a feed reader. The feed follows the original publication time. Stories leave after 48 hours and remain available in the archive.</p>
+      <pre><code>https://polyemergence.com/en/fields/ai/feed.xml</code></pre>
+      <a href="https://polyemergence.com/en/fields/ai/feed.xml">Open RSS ↗</a> · <a href="/en/daily-ai-news/">Browse by date →</a></div>
+  </section>
+  <section class="split dark" id="cite">
+    <div><p class="index">02 / CITATIONS</p><h2>Link to the evidence</h2></div>
+    <div><p>For a reported fact, follow “Read original” and cite the primary source. For our analysis, open the summary’s citation section and copy its title, date and permanent link. The live feed changes throughout the day.</p>
+      <p>For example, our comparison of two AMD announcements separates what was tested on a server from what a PC user can expect.</p>
+      <a href="https://polyemergence.com/en/archive/2026/12/19/1872d996-14f6-4646-86a5-0c36fc1fd282/#article-comparison">Read the DeepSeek comparison →</a></div>
+  </section>
+  <section class="split" id="embed">
+    <div><p class="index">03 / LIVE HEADLINES</p><h2>On your site</h2>
+      <p>Live preview</p>
+      <div class="preview"><div>
+  <a href="https://polyemergence.com/en/fields/ai/" rel="noreferrer">Latest AI news</a>
+  <script async crossorigin="anonymous" referrerpolicy="no-referrer"
+    src="https://polyemergence.com/ai-headlines.js"
+    data-lang="en" data-limit="3"></script>
+</div></div>
+    </div>
+    <div class="panel"><p>Paste this snippet where the list should appear. Choose 3 to 5 headlines with data-limit. The list inherits your typography. If loading fails, readers can still open the AI news page.</p>
+      <pre><code>&lt;div&gt;
+  &lt;a href="https://polyemergence.com/en/fields/ai/" rel="noreferrer"&gt;Latest AI news&lt;/a&gt;
+  &lt;script async crossorigin="anonymous" referrerpolicy="no-referrer"
+    src="https://polyemergence.com/ai-headlines.js"
+    data-lang="en" data-limit="3"&gt;&lt;/script&gt;
+&lt;/div&gt;</code></pre>
+      <p>The widget requests headlines from PolyEmergence without cookies or analytics. Sites that restrict external scripts can use the RSS feed or the public API.</p>
+      <a href="/developers/#api">API →</a></div>
+  </section>
+</main>
+<footer><img src="/assets/logo-en-reverse.svg" alt="PolyEmergence"><div><p>This tool provides headlines and links. Rights to third-party text and images remain with their owners.</p>
+<a href="/en/standards/">Editorial standards</a> · <a href="/en/#feedback">Contact</a></div></footer>
+</body>
+</html>

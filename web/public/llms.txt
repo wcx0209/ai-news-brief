@@ -40,6 +40,8 @@ For the latest AI news use the rolling 48-hour selection. For today only use the
 
 ## Data and tools
 
+- [Citing and embedding AI headlines](https://polyemergence.com/en/syndication/)
+- [中文引用与嵌入指南](https://polyemergence.com/zh/syndication/)
 - [Developer documentation](https://polyemergence.com/developers/)
 - [OpenAPI specification](https://polyemergence.com/api/v1/openapi.json)
 - [MCP server](https://polyemergence.com/mcp)

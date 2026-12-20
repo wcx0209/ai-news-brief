@@ -115,6 +115,83 @@ class DomainPagesTests(unittest.TestCase):
         self.assertEqual(graph[-1]["numberOfItems"], 2)
         self.assertNotIn("NewsArticle", [node["@type"] for node in graph])
 
+    def rolling_html(self, folder, at):
+        pack = json.loads((folder / "rolling.json").read_text(encoding="utf-8"))
+        starts = [stamp for stamp, _ in pack["versions"]]
+        self.assertEqual(starts[0], 0)
+        self.assertEqual(starts, sorted(set(starts)))
+        parts = pack["parts"]
+        self.assertEqual(len(parts), len(set(parts)))
+        instant = int(at.timestamp() * 1000)
+        indexes = next(ids for stamp, ids in reversed(pack["versions"]) if stamp <= instant)
+        return "".join(parts[i] for i in indexes)
+
+    def test_rolling_pages_match_full_render_at_expiry_until_empty_in_both_languages(self):
+        # The first story is exactly 48 hours old at export. The lead, its
+        # linked headline, structured list and hub counts must move together.
+        live = [self.item("outgoing", domain="ai", importance=99,
+                          source_published_at=(self.now - timedelta(hours=48)).isoformat()),
+                self.item("replacement", domain="ai", importance=85,
+                          source_published_at=(self.now - timedelta(hours=47)).isoformat()),
+                self.item("life", source_published_at=None,
+                          published_at=(self.now - timedelta(hours=46)).isoformat())]
+        future = self.item("never-eligible", domain="ai", importance=100,
+                           source_published_at=(self.now + timedelta(minutes=2)).isoformat())
+        published = {"items": live, "generated_at": self.now.isoformat()}
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder)
+            registry, feed, sources = self.export_fixture(public, self.domains)
+            feed.write_text(json.dumps({**published, "items": [future, *live]}))
+            pages.export(public, registry, feed, sources, now=self.now)
+            for locale in ("en", "zh"):
+                shell = pages.sync_home_navigation(SHELL, locale, self.domains)
+                ai = public / locale / "fields/ai"
+                life = public / locale / "fields/programmable_life"
+                hub = public / locale / "tech-news"
+                for path in (ai, life, hub):
+                    initial = (path / "index.html").read_text(encoding="utf-8")
+                    self.assertEqual(self.rolling_html(path, self.now), initial)
+                    self.assertNotIn("never-eligible", (path / "rolling.json").read_text())
+                for hours, count, lead in [(0, 1, "replacement"), (1, 0, None), (2, 0, None)]:
+                    boundary = self.now + timedelta(hours=hours)
+                    at = boundary + timedelta(milliseconds=1)
+                    with self.subTest(locale=locale, deadline=boundary):
+                        before = self.rolling_html(ai, boundary)
+                        self.assertEqual(pages.page_graph(before)[-1]["numberOfItems"], count + int(hours < 2))
+                        after = self.rolling_html(ai, at)
+                        self.assertNotIn("research.example/outgoing", after)
+                        if lead:
+                            self.assertIn(f'id="lead-story" data-story-id="{lead}"', after)
+                        else:
+                            self.assertIn('<div id="lead-story" hidden>', after)
+                            self.assertNotIn('data-story-id=', after)
+                        self.assertEqual(pages.page_graph(after)[-1]["numberOfItems"], count)
+                        for path, domain in zip((ai, life), self.domains):
+                            expected = pages.render_field_page(shell, domain, locale, self.domains,
+                                                               published, self.sources, {}, public, at)
+                            self.assertEqual(self.rolling_html(path, at), expected)
+                        expected = pages.render_hub_page(shell, locale, self.domains, published, self.sources, at)
+                        self.assertEqual(self.rolling_html(hub, at), expected)
+                self.assertEqual(self.rolling_html(ai, self.now + timedelta(days=90)), after)
+
+    def test_rolling_academic_quota_releases_slot_in_another_field(self):
+        items = [self.item("first", domain="ai", importance=95,
+                           source_published_at=(self.now - timedelta(hours=48)).isoformat()),
+                 self.item("second", domain="ai", importance=90),
+                 self.item("third", importance=80)]
+        for row in items:
+            row.update(category="academia", scores={"confidence": 85})
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder)
+            registry, feed, sources = self.export_fixture(public, self.domains)
+            feed.write_text(json.dumps({"items": items}))
+            pages.export(public, registry, feed, sources, now=self.now)
+            path = public / "en/fields/programmable_life"
+            self.assertIn('<div id="lead-story" hidden>', self.rolling_html(path, self.now))
+            active = self.rolling_html(path, self.now + timedelta(milliseconds=1))
+            self.assertIn('data-story-id="third"', active)
+            self.assertEqual(pages.page_graph(active)[-1]["numberOfItems"], 1)
+
     def test_server_rendered_images_include_bounded_candidates_and_retry_without_cropping(self):
         item = self.item(image_url="https://research.example/image.png", image_candidates=["https://research.example/image.png", "https://cdn.example/backup.png", "javascript:alert(1)"])
         with tempfile.TemporaryDirectory() as folder:

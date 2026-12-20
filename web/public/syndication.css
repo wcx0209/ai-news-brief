@@ -1,0 +1,18 @@
+header img{max-width:57vw}
+.hero{min-height:0;padding-block:clamp(42px,6vw,86px)}
+.hero h1{font-size:clamp(42px,7.4vw,105px);line-height:1.04}
+.hero nav{position:relative;z-index:1;display:flex;gap:24px;flex-wrap:wrap;margin-top:36px}
+.hero a,.dark a{color:#ff8a53}
+.kicker{position:relative;z-index:1}
+.split>div{min-width:0;padding:clamp(32px,5vw,76px) clamp(20px,5vw,68px)}
+.split h2{line-height:1.1;font-size:clamp(33px,4vw,64px)}
+.split:not(.dark) .index{color:#a43500}
+.split p,.preview{font-size:17px;line-height:1.68;max-width:66ch}
+.split .panel pre{margin:16px 0;padding:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+button.button{border:0;margin-top:4px;cursor:pointer;font-size:15px}
+.preview{border-top:2px solid #111;padding-block:16px}
+.preview ul{padding:0;list-style:none}
+.preview li{padding-block:14px;border-bottom:1px solid var(--line)}
+.preview a{text-underline-offset:4px}
+footer p{max-width:64ch}
+@media (max-width:800px){.split{display:block}.hero:after{display:none}}

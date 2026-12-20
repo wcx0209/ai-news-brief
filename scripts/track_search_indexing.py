@@ -1,10 +1,10 @@
-"""Measure the Google visibility of PolyEmergence headlines and AI editions."""
+"""Measure Google visibility for PolyEmergence news, AI searches and channels."""
 import argparse
 import json
 import os
 import re
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote
@@ -17,6 +17,8 @@ PACIFIC = ZoneInfo("America/Los_Angeles")
 SINGAPORE = ZoneInfo("Asia/Singapore")
 CHECKS = (24, 48, 72)
 GRACE = timedelta(hours=6)
+AI_SAMPLE_SIZE = 3
+AI_SAMPLE_PREFIX = "ai-sample:"
 
 
 def utcnow():
@@ -68,10 +70,39 @@ class LeadReader(HTMLParser):
         raise ValueError("Daily edition has no CollectionPage metadata")
 
 
+def ai_sample(articles, now):
+    """Select closed publication days, independently of the original source date."""
+    today = now.astimezone(SINGAPORE).date()
+    days = {}
+    for item in articles:
+        if (item.get("domain") != "ai" or not item.get("site_published_at")
+                or item.get("date_basis") in {"first_seen", "archive_date"}
+                or item.get("source") == "GitHub Trending"):
+            continue
+        published = timestamp(item["site_published_at"])
+        day = published.astimezone(SINGAPORE).date()
+        if not 1 <= (today - day).days <= 7:
+            continue
+        # Compare the same stories in both locales. A missing translation
+        # or a source-only link is not a PolyEmergence URL to inspect.
+        if not all(re.fullmatch(re.escape(f"{SITE}{lang}/archive/") +
+                                r"\d{4}/\d{2}/\d{2}/" + re.escape(item["id"]) + "/",
+                                (item.get("canonical_urls") or {}).get(lang) or "")
+                   for lang in ("en", "zh")):
+            continue
+        days.setdefault(day, {})[item["id"]] = item
+    for day, stories in days.items():
+        ranked = sorted(stories.values(), key=lambda item: (
+            -float(item.get("importance") or 0), timestamp(item["site_published_at"]), item["id"]))
+        for item in ranked[:AI_SAMPLE_SIZE]:
+            for locale in ("en", "zh"):
+                yield locale, item, AI_SAMPLE_PREFIX + day.isoformat()
+
+
 def discover(public, now):
     articles = json.loads((public / "data/articles.json").read_text())["items"]
     by_id = {item["id"]: item for item in articles}
-    by_url = {url: item for item in articles for url in item["canonical_urls"].values()}
+    by_url = {url: item for item in articles for url in (item.get("canonical_urls") or {}).values()}
     found = []
     result = {}
     today = now.astimezone(SINGAPORE).date()
@@ -82,7 +113,8 @@ def discover(public, now):
             if path.exists():
                 edition, url = LeadReader.read(path).edition()
                 if url:
-                    found.append((locale, by_url[url], f"daily-ai:{day}"))
+                    if url in by_url:
+                        found.append((locale, by_url[url], f"daily-ai:{day}"))
                     canonical = f"{SITE}{locale}/{edition_dir}/{day}/"
                     if edition.get("url") != canonical or not edition.get("datePublished"):
                         continue
@@ -95,10 +127,13 @@ def discover(public, now):
         fields = public / locale / "fields"
         for page in sorted(fields.glob("*/index.html")):
             lead_id = LeadReader.read(page).lead_id
-            if lead_id:
+            if lead_id and lead_id in by_id:
                 found.append((locale, by_id[lead_id], f"field:{page.parent.name}"))
+    found.extend(ai_sample(articles, now))
     for locale, article, cohort in found:
-        url = article["canonical_urls"][locale]
+        url = (article.get("canonical_urls") or {}).get(locale)
+        if not url or not article.get("site_published_at"):
+            continue
         published = timestamp(article["site_published_at"])
         if not url.startswith(f"{SITE}{locale}/archive/") or published > now:
             continue
@@ -151,13 +186,85 @@ def gsc_post(session, url, body):
 def inspect_url(session, url):
     data = gsc_post(session, "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
                     {"siteUrl": SITE, "inspectionUrl": url, "languageCode": "en-US"})
-    index = data["inspectionResult"]["indexStatusResult"]
+    index = data.get("inspectionResult", {}).get("indexStatusResult") or {}
     status = {"PASS": "indexed", "FAIL": "not_indexed", "NEUTRAL": "not_indexed"}.get(index.get("verdict"), "unknown")
     return {"status": status, "coverage": index.get("coverageState"), "canonical": index.get("googleCanonical"),
             "last_crawl_at": index.get("lastCrawlTime"), "observed_at": utcnow().isoformat()}
 
 
 ANALYTICS = f"https://www.googleapis.com/webmasters/v3/sites/{quote(SITE, safe='')}/searchAnalytics/query"
+
+# Filter on query, but never retrieve or publish individual visitor queries.
+# The broader sets include the exact terms. Page searches use all queries.
+AI_SEARCH_FILTERS = {
+    "en_channel": ("page", "equals", SITE + "en/fields/ai/"),
+    "zh_channel": ("page", "equals", SITE + "zh/fields/ai/"),
+    "en_exact": ("query", "includingRegex", r"(?i)^ai news$"),
+    "zh_exact": ("query", "includingRegex", r"(?i)^(ai\s*新闻|人工智能新闻)$"),
+    "en_related": ("query", "includingRegex", r"(?i)\b(ai|artificial intelligence)\s+news\b"),
+    "zh_related": ("query", "includingRegex", r"(?i)((^|[^a-z0-9])ai|人工智能)\s*(最新|今日)?(新闻|资讯|快讯|简报|动态)"),
+}
+
+
+def daily_performance(session, start, end, filters=None):
+    body = {"startDate": start.isoformat(), "endDate": end.isoformat(),
+            "type": "web", "dataState": "final", "dimensions": ["date"]}
+    if filters:
+        dimension, operator, expression = filters
+        body["dimensionFilterGroups"] = [{"filters": [
+            {"dimension": dimension, "operator": operator, "expression": expression}]}]
+    data = gsc_post(session, ANALYTICS, body)
+    return {date.fromisoformat(row["keys"][0]): row for row in data.get("rows", [])
+            if row.get("impressions", 0) > 0}
+
+
+def period_metrics(days, start, end):
+    rows = [row for day, row in days.items() if start <= day <= end]
+    impressions = sum(row["impressions"] for row in rows)
+    clicks = sum(row["clicks"] for row in rows)
+    # A missing filtered row may reflect low-volume query suppression. Do
+    # not assign it zero position, zero CTR, or an observed zero traffic count.
+    return {
+        "days_reported": len(rows),
+        "clicks": clicks if rows else None, "impressions": impressions if rows else None,
+        "ctr": clicks / impressions if rows else None,
+        "position": (sum(row["position"] * row["impressions"] for row in rows) / impressions
+                     if rows and all(row.get("position") is not None for row in rows) else None),
+    }
+
+
+def ai_search_report(session, now, previous=None, force=False):
+    """Collect at most seven low-cardinality requests per refresh."""
+    if (not force and previous and previous.get("status") in {"ok", "no_final_site_data"}
+            and now - timestamp(previous["checked_at"]) < timedelta(hours=12)):
+        return previous
+    today = now.astimezone(PACIFIC).date()
+    # Include the full comparison even when the newest reported date is
+    # 21 days old and its previous week begins another 13 days earlier.
+    earliest = today - timedelta(days=21)
+    site = daily_performance(session, earliest - timedelta(days=13), today - timedelta(days=1))
+    result = {"checked_at": now.isoformat(), "type": "web", "data_state": "final",
+              "timezone": "America/Los_Angeles", "status": "no_final_site_data"}
+    # With date grouping Google omits days with no data. Anchor to the last
+    # reported property date so neither comparison includes provisional dates.
+    if not site or max(site) < earliest:
+        return result
+    last = max(site)
+    result.update(status="ok", lag_days=(today - last).days)
+    series = {"site": site}
+    for key, filters in AI_SEARCH_FILTERS.items():
+        series[key] = daily_performance(session, last - timedelta(days=13), last, filters)
+    for key, end in (("current", last), ("previous", last - timedelta(days=7))):
+        start = end - timedelta(days=6)
+        result[key] = {"start_date": start.isoformat(), "end_date": end.isoformat(),
+                       **{name: period_metrics(rows, start, end) for name, rows in series.items()}}
+    return result
+
+
+def last_ai_search(cursor):
+    cursor.execute("SELECT report->'ai_search' AS ai_search FROM search_monitor_private.latest_report WHERE id = 1")
+    row = cursor.fetchone()
+    return row["ai_search"] if row else None
 
 
 def search_buckets(session, urls, start, end, hourly):
@@ -210,13 +317,31 @@ ALTER TABLE search_monitor_private.latest_report ENABLE ROW LEVEL SECURITY;
 
 
 def enroll(cursor, found, now):
+    # The caller holds the transaction advisory lock. Freeze both locales in
+    # the same transaction, even if tomorrow's archive changes the ranking.
+    days = {c for row in found.values() for c in row["cohorts"] if c.startswith(AI_SAMPLE_PREFIX)}
+    frozen = set()
+    if days:
+        cursor.execute("SELECT DISTINCT cohort FROM search_monitor_private.cohorts WHERE cohort = ANY(%s)",
+                       (sorted(days),))
+        frozen = {r["cohort"] for r in cursor.fetchall()}
+    leads, members = [], []
     for url, record in found.items():
-        cursor.execute("""INSERT INTO search_monitor_private.leads (url, locale, title, published_at, enrolled_at)
-                          VALUES (%s,%s,%s,%s,%s) ON CONFLICT (url) DO NOTHING""",
-                       (url, record["locale"], record["title"], record["published_at"], now))
-        for cohort in record["cohorts"]:
-            cursor.execute("""INSERT INTO search_monitor_private.cohorts (url, cohort, observed_at)
-                              VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""", (url, cohort, now))
+        cohorts = [c for c in record["cohorts"] if c not in frozen]
+        if cohorts:
+            leads.append({"url": url, "locale": record["locale"], "title": record["title"],
+                          "published_at": record["published_at"].isoformat()})
+            members.extend({"url": url, "cohort": c} for c in cohorts)
+    if not leads:
+        return
+    cursor.execute("""INSERT INTO search_monitor_private.leads (url, locale, title, published_at, enrolled_at)
+                      SELECT url, locale, title, published_at, %s FROM jsonb_to_recordset(%s::jsonb)
+                      AS incoming(url text, locale text, title text, published_at timestamptz)
+                      ON CONFLICT (url) DO NOTHING""", (now, json.dumps(leads)))
+    cursor.execute("""INSERT INTO search_monitor_private.cohorts (url, cohort, observed_at)
+                      SELECT url, cohort, %s FROM jsonb_to_recordset(%s::jsonb)
+                      AS incoming(url text, cohort text)
+                      ON CONFLICT DO NOTHING""", (now, json.dumps(members)))
 
 
 def recent_records(cursor, now):
@@ -269,6 +394,7 @@ def update_analytics(conn, cursor, rows, session, now):
                 raise
             failed += 1
             continue
+        updates = []
         for row in chunk:
             url, metrics = row["url"], row["analytics"]
             # Event time and observation time are different. Hourly buckets may still be revised.
@@ -279,10 +405,12 @@ def update_analytics(conn, cursor, rows, session, now):
             if url in dates or url in hours:
                 metrics.setdefault("first_seen_in_api_at", now.isoformat())
             metrics["checked_at"] = now.isoformat()
-            cursor.execute("""UPDATE search_monitor_private.leads SET analytics=analytics || %s::jsonb
-                              WHERE url=%s AND (analytics->>'checked_at' IS NULL
-                              OR (analytics->>'checked_at')::timestamptz < %s)""",
-                           (json.dumps(metrics), url, now))
+            updates.append({"url": url, "metrics": metrics})
+        cursor.execute("""UPDATE search_monitor_private.leads AS l SET analytics=l.analytics || incoming.metrics
+                          FROM jsonb_to_recordset(%s::jsonb) AS incoming(url text, metrics jsonb)
+                          WHERE l.url=incoming.url AND (l.analytics->>'checked_at' IS NULL
+                          OR (l.analytics->>'checked_at')::timestamptz < %s)""",
+                       (json.dumps(updates), now))
         conn.commit()
     return failed
 
@@ -308,31 +436,48 @@ def cohort_report(rows, now):
             "rates_by_locale": rates, "urls": details}
 
 
-def report(rows, now, mode):
-    leads, editions = [], []
+def ai_article_report(rows, now):
+    sample = cohort_report(rows, now)
+    sample["story_count"] = len({row["url"].rstrip("/").split("/")[-1] for row in rows})
+    sample["selection"] = f"Top {AI_SAMPLE_SIZE} AI stories per completed Singapore site publication day"
+    sample["checkpoint_window_hours"] = GRACE.total_seconds() / 3600
+    for by_hour in sample["rates_by_locale"].values():
+        for counts in by_hour.values():
+            elapsed = counts["measured"] + counts.get("missed", 0) + counts.get("unknown", 0)
+            counts["measurement_coverage"] = counts["measured"] / elapsed if elapsed else None
+    return sample
+
+
+def report(rows, now, mode, ai_search=None):
+    leads, editions, samples = [], [], []
     for row in rows:
+        lead_cohorts = [c for c in row["cohorts"] if not c.startswith(AI_SAMPLE_PREFIX)]
+        if len(lead_cohorts) < len(row["cohorts"]):
+            samples.append({**row, "cohorts": [c for c in row["cohorts"] if c.startswith(AI_SAMPLE_PREFIX)]})
         if "ai-edition" in row["cohorts"]:
             editions.append(row)
-        else:
-            leads.append(row)
+        elif lead_cohorts:
+            leads.append({**row, "cohorts": lead_cohorts})
     return {"as_of_utc": now.isoformat(), "mode": mode, "scope": "Previous 35 days by site publication time",
-            **cohort_report(leads, now), "ai_editions": cohort_report(editions, now)}
+            **cohort_report(leads, now), "ai_editions": cohort_report(editions, now),
+            "ai_articles": ai_article_report(samples, now),
+            "ai_search": ai_search or {"status": "unavailable"}}
 
 
 def summary_table(label, group):
     lines = [f"## {label} ({group['url_count']} URLs)", "",
-             "|Locale|Checkpoint|Indexed|Measured|Missed|Rate|", "|---|---:|---:|---:|---:|---:|"]
+             "|Locale|Checkpoint|Indexed|Measured|Missed|Unknown|Rate|", "|---|---:|---:|---:|---:|---:|---:|"]
     for locale, by_hour in group["rates_by_locale"].items():
         for hour, counts in by_hour.items():
             rate = counts["index_rate"]
             percent = f"{rate:.0%}" if rate is not None else "—"
-            lines.append(f"|{locale}|{hour}h|{counts.get('indexed', 0)}|{counts['measured']}|{counts.get('missed', 0)}|{percent}|")
+            lines.append(f"|{locale}|{hour}h|{counts.get('indexed', 0)}|{counts['measured']}|{counts.get('missed', 0)}|{counts.get('unknown', 0)}|{percent}|")
     return lines
 
 
-def store_report(conn, cursor, rows, output, mode):
+def store_report(conn, cursor, rows, output, mode, ai_search=None):
     now = utcnow()
-    data = report(rows, now, mode)
+    data = report(rows, now, mode, ai_search)
     encoded = json.dumps(data, ensure_ascii=False, default=lambda d: d.isoformat(), indent=2)
     cursor.execute("""INSERT INTO search_monitor_private.latest_report VALUES (1,%s,%s)
                       ON CONFLICT(id) DO UPDATE SET generated_at=excluded.generated_at,report=excluded.report""",
@@ -341,7 +486,9 @@ def store_report(conn, cursor, rows, output, mode):
     output.mkdir(parents=True, exist_ok=True)
     (output / "report.json").write_text(encoded, encoding="utf-8")
     lines = ["# Search visibility", "", f"{data['as_of_utc']} · {data['mode']} · {len(rows)} canonical URLs",
-             "", *summary_table("Lead articles", data), "", *summary_table("Daily AI editions", data["ai_editions"])]
+             "", "Each checkpoint uses the following six hours. Missed and unknown results are excluded.",
+             "", *summary_table("Lead articles", data), "", *summary_table("Daily AI editions", data["ai_editions"]),
+             "", *summary_table("Sample of new AI articles", data["ai_articles"])]
     (output / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -367,6 +514,10 @@ def main():
             enroll(cursor, found, now)
             conn.commit()
             rows = recent_records(cursor, now)
+            previous = last_ai_search(cursor)
+            ai_search = {**previous, "status": "stale"} if previous else None
+            # Release the transaction before potentially slow API requests.
+            conn.commit()
             mode = "discovery_only" if args.discover_only else "google_measured"
             try:
                 if not args.discover_only:
@@ -377,13 +528,14 @@ def main():
                         verify_access(session, rows[0]["url"], now)
                     failed = update_checks(conn, cursor, rows, session)
                     failed += update_analytics(conn, cursor, rows, session, now)
+                    ai_search = ai_search_report(session, now, previous, force=args.verify_access)
                     if failed:
                         raise RuntimeError("Retryable measurement errors")
             except Exception:
                 conn.rollback()
-                store_report(conn, cursor, recent_records(cursor, now), args.output_dir, "google_measurement_incomplete")
+                store_report(conn, cursor, recent_records(cursor, now), args.output_dir, "google_measurement_incomplete", ai_search)
                 raise
-            store_report(conn, cursor, recent_records(cursor, now), args.output_dir, mode)
+            store_report(conn, cursor, recent_records(cursor, now), args.output_dir, mode, ai_search)
             print("Search visibility cohort and private report saved.", flush=True)
     finally:
         conn.close()

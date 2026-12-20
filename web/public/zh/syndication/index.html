@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>引用和嵌入 AI 新闻 | PolyEmergence</title>
+  <meta name="description" content="订阅多重涌现 AI 新闻，引用有固定链接的中文摘要，或在自己的网站显示最近 48 小时的 AI 新闻标题。">
+  <link rel="canonical" href="https://polyemergence.com/zh/syndication/">
+  <link rel="alternate" hreflang="en" href="https://polyemergence.com/en/syndication/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://polyemergence.com/zh/syndication/">
+  <link rel="alternate" hreflang="x-default" href="https://polyemergence.com/en/syndication/">
+  <link rel="alternate" type="application/rss+xml" title="AI 新闻" href="https://polyemergence.com/zh/fields/ai/feed.xml">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/developer.css?v=1">
+  <link rel="stylesheet" href="/syndication.css">
+  <script defer src="/syndication.js"></script>
+</head>
+<body>
+<header><a href="/zh/"><img src="/assets/logo-zh-reverse.svg" alt="PolyEmergence"></a>
+<nav><a href="/zh/fields/ai/">AI 新闻</a><a href="/en/syndication/" lang="en">English</a></nav></header>
+<main>
+  <section class="hero">
+    <p class="kicker">多重涌现 · 供编辑及站长使用</p>
+    <h1>为读者精选<br><em>AI 新闻</em></h1>
+    <p class="lede">订阅多重涌现 AI 新闻，引用有固定链接的中文摘要，或在自己的网站显示最近 48 小时的 AI 新闻标题。</p>
+    <nav><a href="#feed">RSS</a><a href="#cite">引用</a><a href="#embed">嵌入标题</a></nav>
+  </section>
+  <section class="split" id="feed">
+    <div><p class="index">01 / RSS</p><h2>订阅动态</h2></div>
+    <div class="panel"><p>将下方地址粘贴到 RSS 阅读器。新闻按原始发布时间计算，满 48 小时后移出订阅源，过往报道依然可以在归档中查阅。</p>
+      <pre><code>https://polyemergence.com/zh/fields/ai/feed.xml</code></pre>
+      <a href="https://polyemergence.com/zh/fields/ai/feed.xml">打开订阅源 ↗</a> · <a href="/zh/ai-news-daily/">按日期查阅 →</a></div>
+  </section>
+  <section class="split dark" id="cite">
+    <div><p class="index">02 / 引用</p><h2>找到原始依据</h2></div>
+    <div><p>引用事实时，点开“阅读原文”，直接引用原始材料。引用本站分析时，展开单篇新闻中的引用栏，复制标题、日期和永久链接。滚动更新的频道页不适合作为单篇出处。</p>
+      <p>例如，对读 AMD 两次发布，可以分清服务器上的实测结果和个人电脑上的可用能力。</p>
+      <a href="https://polyemergence.com/zh/archive/2026/12/19/1872d996-14f6-4646-86a5-0c36fc1fd282/#article-comparison">查看 DeepSeek 对读 →</a></div>
+  </section>
+  <section class="split" id="embed">
+    <div><p class="index">03 / 动态标题</p><h2>嵌入你的网站</h2>
+      <p>实时预览</p>
+      <div class="preview"><div>
+  <a href="https://polyemergence.com/zh/fields/ai/" rel="noreferrer">最新 AI 新闻</a>
+  <script async crossorigin="anonymous" referrerpolicy="no-referrer"
+    src="https://polyemergence.com/ai-headlines.js"
+    data-lang="zh" data-limit="3"></script>
+</div></div>
+    </div>
+    <div class="panel"><p>在网站需要显示新闻的位置粘贴以下代码。通过 data-limit 选择 3 至 5 条新闻。列表沿用你网站的字体，加载失败时保留 AI 新闻入口。</p>
+      <pre><code>&lt;div&gt;
+  &lt;a href="https://polyemergence.com/zh/fields/ai/" rel="noreferrer"&gt;最新 AI 新闻&lt;/a&gt;
+  &lt;script async crossorigin="anonymous" referrerpolicy="no-referrer"
+    src="https://polyemergence.com/ai-headlines.js"
+    data-lang="zh" data-limit="3"&gt;&lt;/script&gt;
+&lt;/div&gt;</code></pre>
+      <p>组件从多重涌现获取新闻标题，不使用 Cookie 或统计脚本。限制外部脚本的网站可选用 RSS 或公开接口。</p>
+      <a href="/developers/#api">API →</a></div>
+  </section>
+</main>
+<footer><img src="/assets/logo-zh-reverse.svg" alt="PolyEmergence"><div><p>此工具提供新闻标题及链接。第三方文字和图片的权利归原权利人所有。</p>
+<a href="/zh/standards/">编辑标准</a> · <a href="/zh/#feedback">反馈</a></div></footer>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -14,6 +15,156 @@ ZH_URL = URL.replace("/en/", "/zh/")
 
 
 class SearchIndexingTests(unittest.TestCase):
+    def test_ai_sample_uses_completed_site_days_and_bilingual_article_urls(self):
+        def story(key, score, published="2026-11-27T14:30:00Z", **extra):
+            return {"id": key, "domain": "ai", "importance": score, "site_published_at": published,
+                    "source_published_at": "2026-11-25T14:00:00Z",
+                    "canonical_urls": {locale: f"{tracker.SITE}{locale}/archive/2026/11/25/{key}/"
+                                       for locale in ("en", "zh")},
+                    "en": {"title": "Example"}, "zh": {"title": "新闻"}, **extra}
+
+        articles = [story("old", 99, "2026-11-19T14:00:00Z"), story("today", 99, "2026-11-27T16:00:00Z"),
+                    story("source-only", 99, canonical_urls={"en": "https://elsewhere.example/"}),
+                    story("no-url", 99, canonical_urls=None),
+                    story("ranking", 99, date_basis="first_seen"), story("other", 98, domain="space_economy"),
+                    story("fourth", 74), story("third", 78), story("first", 92), story("second", 85)]
+        sample = list(tracker.ai_sample(articles, NOW))
+        self.assertEqual([(locale, story["id"]) for locale, story, _ in sample],
+                         [(locale, key) for key in ("first", "second", "third") for locale in ("en", "zh")])
+        self.assertEqual({c for _, _, c in sample}, {"ai-sample:2026-11-27"})
+        with tempfile.TemporaryDirectory() as directory:
+            public = Path(directory)
+            (public / "data").mkdir()
+            (public / "data/articles.json").write_text(json.dumps({"items": articles}))
+            (public / "en/fields/ai").mkdir(parents=True)
+            (public / "en/fields/ai/index.html").write_text('<div id="lead-story" data-story-id="first"></div>')
+            found = tracker.discover(public, NOW)
+            self.assertEqual(len(found), 6)
+            report = tracker.report([dict(row, checkpoints={}) for row in found.values()], NOW, "discovery_only")
+            self.assertEqual(report["url_count"], 1)
+            self.assertEqual(report["urls"][0]["cohorts"], ["field:ai"])
+            self.assertEqual(report["ai_articles"]["story_count"], 3)
+            self.assertEqual(report["ai_articles"]["url_count"], 6)
+            self.assertEqual(report["ai_articles"]["rates_by_locale"]["all"]["24"]["upcoming"], 6)
+            self.assertEqual(report["ai_search"]["status"], "unavailable")
+
+    def test_enrollment_freezes_sample_without_changing_other_cohorts(self):
+        old = "ai-sample:2026-11-26"
+        new = "ai-sample:2026-11-27"
+        def record(*cohorts):
+            return {"cohorts": list(cohorts), "published_at": NOW, "title": "Sample", "locale": "en"}
+        cursor = Mock()
+        cursor.fetchall.return_value = [{"cohort": old}]
+        tracker.enroll(cursor, {"existing": record(old, "field:ai"), "late-edit": record(old),
+                                "new": record(new)}, NOW)
+        self.assertEqual(cursor.execute.call_count, 3)
+        leads, members = [json.loads(call.args[1][1]) for call in cursor.execute.call_args_list[1:]]
+        self.assertEqual([item["url"] for item in leads], ["existing", "new"])
+        self.assertEqual(members, [{"url": "existing", "cohort": "field:ai"}, {"url": "new", "cohort": new}])
+
+    def test_unknown_missed_and_late_responses_do_not_depress_ai_indexing_rate(self):
+        def record(key, age, status=None):
+            return {"url": URL + key + "/", "locale": "en", "cohorts": ["ai-sample:2026-11-26"],
+                    "published_at": NOW - timedelta(hours=age),
+                    "checkpoints": {"24": {"status": status}} if status else {}}
+        rows = [record("a", 38, "indexed"), record("b", 38, "not_indexed"), record("c", 32, "unknown"),
+                record("d", 31), record("e", 29), record("f", 20)]
+        with patch.object(tracker, "utcnow", return_value=NOW), patch.object(tracker, "inspect_url",
+                return_value={"status": "indexed", "observed_at": (NOW + timedelta(hours=1)).isoformat()}):
+            tracker.update_checks(Mock(), Mock(), rows, None)
+        self.assertEqual(rows[4]["checkpoints"], {})
+        data = tracker.report(rows, NOW, "google_measured")
+        self.assertEqual(data["url_count"], 0)
+        counts = data["ai_articles"]["rates_by_locale"]["all"]["24"]
+        self.assertEqual(counts["index_rate"], 0.5)
+        self.assertEqual(counts["measured"], 2)
+        self.assertEqual(counts["measurement_coverage"], 0.5)
+        self.assertEqual([counts[key] for key in ("unknown", "missed", "due", "upcoming")], [1, 1, 1, 1])
+
+    def test_ai_search_compares_equal_finalized_weeks_and_weights_positions(self):
+        def row(day, impressions, clicks, position):
+            return {"keys": [f"2026-11-{day:02d}"], "impressions": impressions,
+                    "clicks": clicks, "position": position}
+        data = {"rows": [row(25, 3, 0, 4), row(20, 1, 1, 8), row(18, 6, 0, 11), row(11, 20, 4, 9)]}
+        def reply(session, endpoint, body):
+            self.assertEqual(endpoint, tracker.ANALYTICS)
+            self.assertEqual(body["dataState"], "final")
+            self.assertEqual(body["dimensions"], ["date"])
+            if "dimensionFilterGroups" not in body:
+                self.assertEqual(body["endDate"], "2026-11-26")  # PT is still Nov 27.
+                return data
+            self.assertEqual((body["startDate"], body["endDate"]), ("2026-11-12", "2026-11-25"))
+            f = body["dimensionFilterGroups"][0]["filters"][0]
+            if f["dimension"] == "page":
+                self.assertEqual(f["operator"], "equals")
+                self.assertIn(f["expression"], [tracker.SITE + locale + "/fields/ai/" for locale in ("en", "zh")])
+                return data
+            self.assertEqual(f["operator"], "includingRegex")
+            return {"rows": [row(25, 2, 0, 4)]} if re.search(f["expression"], "最新AI新闻") else {}
+        with patch.object(tracker, "gsc_post", side_effect=reply) as request:
+            result = tracker.ai_search_report(None, NOW)
+            self.assertEqual(request.call_count, 7)
+            self.assertIs(tracker.ai_search_report(None, NOW + timedelta(hours=11), result), result)
+            self.assertEqual(request.call_count, 7)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["lag_days"], 2)
+        self.assertEqual(result["previous"]["start_date"], "2026-11-12")
+        self.assertEqual(result["previous"]["end_date"], "2026-11-18")
+        self.assertEqual(result["current"]["start_date"], "2026-11-19")
+        self.assertEqual(result["current"]["en_channel"], {
+            "clicks": 1, "impressions": 4, "position": 5, "ctr": .25, "days_reported": 2})
+        self.assertEqual(result["previous"]["zh_channel"]["impressions"], 6)
+        self.assertEqual(result["current"]["zh_related"]["impressions"], 2)
+        self.assertEqual(result["current"]["zh_related"]["clicks"], 0)
+        self.assertIsNone(result["current"]["en_exact"]["impressions"])
+        self.assertIsNone(result["current"]["zh_exact"]["ctr"])
+        self.assertIsNone(result["previous"]["zh_related"]["position"])
+
+    def test_ai_search_no_rows_and_api_errors_are_distinct(self):
+        with patch.object(tracker, "gsc_post", return_value={}) as post:
+            result = tracker.ai_search_report(None, NOW)
+            self.assertEqual(result["status"], "no_final_site_data")
+            post.assert_called_once()
+        with patch.object(tracker, "gsc_post", side_effect=tracker.GSCError(403)):
+            with self.assertRaises(tracker.GSCError):
+                tracker.ai_search_report(None, NOW, result, force=True)
+
+    def test_delayed_site_report_has_both_weeks_or_no_recent_data(self):
+        today = NOW.astimezone(tracker.PACIFIC).date()
+        day = today - timedelta(days=21)
+        samples = {day - timedelta(days=13): {"impressions": 2, "clicks": 1, "position": 1}}
+        with patch.object(tracker, "daily_performance", return_value=samples) as fetch:
+            self.assertEqual(tracker.ai_search_report(None, NOW)["status"], "no_final_site_data")
+            fetch.assert_called_once_with(None, day - timedelta(days=13), today - timedelta(days=1))
+            samples[day] = {"impressions": 5, "clicks": 1, "position": 2}
+            result = tracker.ai_search_report(None, NOW)
+            self.assertEqual(result["previous"]["site"]["clicks"], 1)
+            self.assertEqual(result["lag_days"], 21)
+
+    def test_analytics_writes_once_per_batch_and_respects_cache(self):
+        rows = [{"url": URL + str(i), "published_at": NOW - timedelta(days=2), "analytics": {}}
+                for i in range(17)]
+        conn, cursor = Mock(), Mock()
+        with patch.object(tracker, "search_buckets", return_value={}):
+            tracker.update_analytics(conn, cursor, rows, None, NOW)
+            tracker.update_analytics(conn, cursor, rows, None, NOW + timedelta(hours=2))
+        batches = [json.loads(call.args[1][0]) for call in cursor.execute.call_args_list]
+        self.assertEqual([len(batch) for batch in batches], [16, 1])
+        self.assertEqual(batches[1][0]["metrics"], {"checked_at": NOW.isoformat()})
+        self.assertEqual(conn.commit.call_count, 2)
+
+    def test_ai_keyword_filters_separate_exact_intent_and_company_names(self):
+        def matched(text):
+            return {key for key, (dim, _, pattern) in tracker.AI_SEARCH_FILTERS.items()
+                    if dim == "query" and re.search(pattern, text)}
+        self.assertEqual(matched("AI News"), {"en_exact", "en_related"})
+        self.assertEqual(matched("ai news today new model launch"), {"en_related"})
+        self.assertEqual(matched("AI 新闻"), {"zh_exact", "zh_related"})
+        self.assertEqual(matched("人工智能新闻"), {"zh_exact", "zh_related"})
+        self.assertEqual(matched("今日 AI 新闻"), {"zh_related"})
+        self.assertEqual(matched("OpenAI News"), set())
+        self.assertEqual(matched("openai新闻"), set())
+
     def test_actual_edition_and_visible_field_are_the_same_canonical_sample(self):
         with tempfile.TemporaryDirectory() as directory:
             public = Path(directory)
