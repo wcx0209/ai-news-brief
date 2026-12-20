@@ -296,6 +296,11 @@
   :is(.archive-explore-image, .archive-recommendation-image) .editorial-artwork { height: auto; aspect-ratio: 16 / 9; }
 }
 
+/* Deep links to the analysis use a heading, outside the section[id] rule. */
+#article-comparison { scroll-margin-top: 128px; }
+.archive-comparison a { text-underline-offset: .18em; text-decoration-color: var(--orange); }
+.archive-comparison a:hover { color: #a63813; }
+
 /* AI topic editions */
 .archive-period-nav.topic-nav { flex-wrap: wrap; justify-content: flex-start; gap: 0 24px; }
 .topic-overview { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 4vw, 56px); overflow-wrap: anywhere; }
