@@ -2,12 +2,13 @@ name: Daily lead search visibility
 
 on:
   workflow_dispatch:
+    inputs:
+      after_publication:
+        description: Register newly published stories and reuse recent search totals
+        type: boolean
+        default: false
   schedule:
     - cron: "37 */3 * * *"
-  workflow_run:
-    workflows: ["Polyemergence daily brief"]
-    branches: [main]
-    types: [completed]
 
 permissions:
   contents: read
@@ -20,11 +21,7 @@ jobs:
   monitor:
     if: >-
       github.ref == 'refs/heads/main' &&
-      vars.GSC_WIF_PROVIDER != '' && vars.GSC_SERVICE_ACCOUNT != '' &&
-      (github.event_name != 'workflow_run' ||
-        (github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.head_repository.full_name == github.repository &&
-         (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
+      vars.GSC_WIF_PROVIDER != '' && vars.GSC_SERVICE_ACCOUNT != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -51,10 +48,11 @@ jobs:
       - name: Check article indexing and compare AI news queries and channel traffic
         env: &database
           INBRIEF_SUPABASE_DB_URL: ${{ secrets.INBRIEF_SUPABASE_DB_URL }}
+          AFTER_PUBLICATION: ${{ inputs.after_publication }}
         run: |
           test -r "$GOOGLE_APPLICATION_CREDENTIALS"
           args=(--public web/public --output-dir output/search-indexing)
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$AFTER_PUBLICATION" != true ]]; then
             args+=(--verify-access)
           fi
           python scripts/track_search_indexing.py "${args[@]}"
@@ -62,7 +60,7 @@ jobs:
 
   discover:
     if: >-
-      github.ref == 'refs/heads/main' && github.event_name != 'workflow_run' &&
+      github.ref == 'refs/heads/main' &&
       (vars.GSC_WIF_PROVIDER == '' || vars.GSC_SERVICE_ACCOUNT == '')
     runs-on: ubuntu-latest
     timeout-minutes: 10

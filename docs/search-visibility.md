@@ -1,6 +1,6 @@
 # Google visibility for AI news, channels and lead articles
 
-The [monitor workflow](../.github/workflows/search-visibility.yml) is scheduled every three hours at minute 37 UTC. It also runs after successful scheduled or manually dispatched daily brief workflows on this repository's `main` branch. GitHub can delay scheduled runs. A manual dispatch of the monitor on `main` probes both read-only APIs and requests a fresh comparison.
+The [monitor workflow](../.github/workflows/search-visibility.yml) is scheduled every three hours at minute 37 UTC. After a successful push, the daily brief explicitly requests a check of the published `main` branch with `after_publication=true`. This also covers watchdog recoveries. A skipped or unchanged edition never requests a check. GitHub can delay scheduled runs. A manual dispatch with the default settings probes both read-only APIs and requests a fresh comparison.
 
 The private Supabase report covers three overlapping groups. It counts English and Chinese canonical URLs separately within each group.
 

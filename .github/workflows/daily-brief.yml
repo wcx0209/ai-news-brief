@@ -50,6 +50,8 @@ jobs:
   collect:
     needs: clock
     if: needs.clock.outputs.due == 'true' || (github.event_name == 'workflow_dispatch' && !inputs.recovery_slot)
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -124,6 +126,7 @@ jobs:
         run: python scripts/export_domain_pages.py --output web/public
 
       - name: Commit refreshed feed
+        id: publish
         env:
           SLOT: ${{ needs.clock.outputs.slot }}
         run: |
@@ -142,4 +145,20 @@ jobs:
             # running. Rebase the generated-data commit onto that update.
             git pull --rebase origin "$GITHUB_REF_NAME"
             git push
+            echo "published=true" >> "$GITHUB_OUTPUT"
           fi
+
+  measure:
+    needs: collect
+    if: needs.collect.outputs.published == 'true' && github.repository == 'wcx0209/ai-news-brief'
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # A recovery can itself be dispatched by the watchdog's workflow token.
+      # Request the monitor explicitly, using the just-published main branch.
+      - name: Register published articles with the private search monitor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run search-visibility.yml --repo "$GITHUB_REPOSITORY" --ref main -f after_publication=true
