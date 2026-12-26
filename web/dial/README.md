@@ -16,7 +16,10 @@ in package.json and in the two homepage script tags. Rename the stylesheet
 and both references when changing its contents. The scene chunk uses a
 content hash. Keep the existing deployed chunk available for older clients.
 
-To add custom artwork, supply a geometry in `sculptures.js` for the new
-domain ID. Unrecognized domains get the default knot and remain selectable.
+Each entry in `exhibits` in `sculptures.js` pairs a model builder with its
+initial pitch and yaw. The builder uses the workshop primitives. Each mesh
+has its own geometry and a finish (sRGB and surface type). These parts are
+combined into one indexed geometry for both WebGL and the software fallback.
+Unrecognized domains use the three-layer brand mark and remain selectable.
 Preserve the MIT notice under `web/public/licenses/three.txt` when updating
 the Three.js dependency.
