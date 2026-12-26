@@ -58,6 +58,31 @@ class AiTopicTests(unittest.TestCase):
                     for sibling in set(topics) - {slug}:
                         self.assertIn(f'href="{archive.topic_path(locale, sibling)}"', page)
 
+    def test_matching_bilingual_article_and_edition_link_back_to_topic(self):
+        item = fixture("published", "ai", "Anthropic updates Claude")
+        day = item["published"].astimezone(archive.LOCAL_TZ).date()
+        unrelated = fixture("other", "robotics_autonomy", "Gemini robot from Google")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            for locale in ("en", "zh"):
+                archive.render_article(output, locale, item)
+                archive.render_daily_brief(output, locale, day, [item, unrelated])
+                for path in (archive.article_path(locale, day, item), archive.daily_brief_path(locale, day)):
+                    html = (output / path.strip("/") / "index.html").read_text()
+                    self.assertIn(f'href="/{locale}/topics/anthropic/"', html)
+                    self.assertNotIn("/topics/gemini/", html)
+
+    def test_company_reports_require_dated_first_party_evidence_on_the_right_host(self):
+        row = dict(fixture("source", "ai", "OpenAI & tools"), url="https://openai.com/index/launch",
+                   date_basis="source_published", evidence={"type": "official_release"})
+        for locale in ("en", "zh"):
+            html = ai_topics.publisher_reports("openai", [row, row], locale, archive)
+            self.assertEqual(html.count(row["url"]), 1)
+            self.assertIn(f'href="/{locale}/archive/', html)
+            for changes in ({"date_basis": "first_seen"}, {"evidence": {}}, {"source_published": None},
+                            {"url": "https://openai.com.example.com/news"}, {"url": "https://www.anthropic.com/"}):
+                self.assertEqual(ai_topics.publisher_reports("openai", [{**row, **changes}], locale, archive), "")
+
     def test_omit_note_if_a_report_is_missing_unsafe_or_has_no_source_date(self):
         first, second = [dict(fixture(str(n), "ai", "OpenAI news"), url=url)
                          for n, url in enumerate(ai_topics.NOTES["openai"].sources)]

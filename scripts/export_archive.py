@@ -29,7 +29,7 @@ from export_public_feed import image_fields, merge_image_fields
 from editorial_artwork import editorial_artwork_path, editorial_caption
 from content_language import safe_localized_fields
 from article_search_context import article_search_context
-from ai_article_context import article_comparison
+from ai_article_context import article_comparison, comparison_modified
 
 
 SITE = "https://polyemergence.com"
@@ -1002,6 +1002,18 @@ def render_daily(output, locale, day, items, ordered_days):
     path.write_text(page_shell(locale, f"{day.isoformat()} | {c['title']}", c["intro"], canonical, alternate, body, structured), encoding="utf-8")
 
 
+def topic_navigation(locale, stories):
+    """Use the same eligibility and headline checks as the published timelines."""
+    matched = ai_topics.collect(edition_stories(stories))
+    if not matched:
+        return ""
+    label = "Related AI timelines" if locale == "en" else "相关 AI 专题"
+    links = "".join(f'<a href="{topic_path(locale, slug)}">{esc(name)}</a>'
+                    for slug, name in ai_topics.NAMES.items() if slug in matched)
+    return (f'<nav class="archive-period-nav topic-nav" aria-label="{label}">'
+            f'<span class="section-index">{label}</span>{links}</nav>')
+
+
 def render_daily_brief(output, locale, day, items, older=None, newer=None):
     c = COPY[locale]
     items = edition_stories(items)
@@ -1041,7 +1053,7 @@ def render_daily_brief(output, locale, day, items, older=None, newer=None):
         links = "".join(f'<li><a href="{article_path(locale, day, item)}">{esc(clean_text(item[locale]["title"]))}</a> · {esc(item["source"])}</li>' for item in items[5:])
         more = f'<section class="archive-prose"><h2>{more_label}</h2><ul>{links}</ul></section>'
     body = f'''<section class="archive-hero"><h1>{esc(heading)}</h1><p class="daily-brief-lede">{esc(description)}</p></section>
-<nav class="archive-period-nav">{"".join(nav)}</nav><section class="daily-brief-list">{cards}</section>{more}'''
+<nav class="archive-period-nav">{"".join(nav)}</nav><section class="daily-brief-list">{cards}</section>{more}{topic_navigation(locale, items)}'''
     structured = {
         "@context": "https://schema.org", "@type": "CollectionPage", "name": title,
         "url": canonical, "description": description, "inLanguage": c["lang"],
@@ -1184,15 +1196,6 @@ def source_citation(record):
     return {"isBasedOn": url, "citation": work}
 
 
-def comparison_modified(record, records, previous):
-    # The initial twelve analyses were added together. Never use build time
-    # or change the original story's publication date when re-exporting.
-    revised = datetime(2026, 12, 20, 10, 10, tzinfo=timezone.utc)
-    if previous < revised and article_comparison(record, records, "en"):
-        return revised
-    return previous
-
-
 def render_article(output, locale, record, records=None):
     record = language_safe_record(record)
     c = COPY[locale]
@@ -1223,6 +1226,8 @@ def render_article(output, locale, record, records=None):
     back = archive_field_path(locale, domain) if record.get("legacy_only") else archive_path(locale, day)
     body = f'''<nav class="archive-period-nav" aria-label="{'Article navigation' if locale == 'en' else '文章导航'}"><a href="{back}">← {day.isoformat() if not record.get("legacy_only") else esc(field_label)}</a>{field_link}{daily_link if not record.get("legacy_only") else ""}<a href="/{locale}/archive/">{esc(c['all'])}</a></nav>{note}<section class="archive-list archive-article-page">{story_html(record, locale, detail=True, link_field=domain != "ai", records=records or ())}</section>{continue_reading_html(record, records or [], locale)}'''
     if domain == "ai":
+        if not record.get("legacy_only"):
+            body += topic_navigation(locale, [record])
         schema_image = archive_source_image(image_fields(record))
     else:
         schema_image = record.get("image_url")
@@ -1572,7 +1577,7 @@ def link_feed_to_archive(feed_path, articles):
     pages = {article["id"]: article["canonical_urls"] for article in articles}
     changed = False
     for story in feed["items"]:
-        urls = pages.get(str(story["id"])) if story.get("domain", "ai") == "ai" else None
+        urls = pages.get(str(story["id"]))
         if story.get("canonical_urls") == urls:
             continue
         if urls:

@@ -3,6 +3,7 @@
 import re
 from datetime import datetime, timedelta
 from itertools import groupby
+from urllib.parse import urlsplit
 
 from ai_topic_notes import EDITED_AT, NOTES
 
@@ -19,6 +20,23 @@ _TITLES = {
     "qwen": ("Alibaba Qwen News", "阿里通义千问 Qwen 新闻"),
     "mistral": ("Mistral AI News", "Mistral AI 新闻"),
     "nvidia": ("NVIDIA AI News", "英伟达 NVIDIA 人工智能新闻"),
+}
+_PAGE_TITLES = {
+    "openai": ("OpenAI News — ChatGPT Updates & Model Releases", "OpenAI 最新消息｜ChatGPT 更新与模型发布时间线"),
+    "anthropic": ("Anthropic News — Claude Releases & Research", "Anthropic 最新消息｜Claude 版本更新与研究进展"),
+    "gemini": ("Google Gemini News — Models, Apps & API Updates", "谷歌 Gemini 最新消息｜模型、应用与 API 更新"),
+    "deepseek": ("DeepSeek News — Model Releases & Benchmarks", "DeepSeek 深度求索最新消息｜模型发布与评测"),
+}
+# Only label an original publication when both the editorial classification
+# and the exact publisher host agree. A partner's release is not the vendor's.
+_PUBLISHERS = {
+    "openai": {"openai.com", "www.openai.com"},
+    "anthropic": {"anthropic.com", "www.anthropic.com"},
+    "gemini": {"blog.google", "deepmind.google", "research.google", "developers.googleblog.com"},
+    "deepseek": {"api-docs.deepseek.com", "www.deepseek.com"},
+    "qwen": {"qwenlm.github.io", "qwen.ai"},
+    "mistral": {"mistral.ai"},
+    "nvidia": {"blogs.nvidia.com", "developer.nvidia.com", "nvidianews.nvidia.com"},
 }
 _HEADLINES = {
     "openai": r"OpenAI|ChatGPT|GPT-\d+(?:\.\d+)?[a-z]?",
@@ -41,8 +59,8 @@ _CONTEXT = {
 _INTRO = {
     "openai": ("Follow OpenAI and ChatGPT from model announcements to product launches and partnerships.",
                "从模型发布到产品上线与商业合作，按日期追踪 OpenAI 与 ChatGPT 的进展。"),
-    "anthropic": ("Track Anthropic’s research, Claude releases and how people put the models to work.",
-                  "按日期追踪 Anthropic 的研究、Claude 版本更新和实际应用。"),
+    "anthropic": ("Compare Claude model releases, changes to safeguards and research from Anthropic with coverage from other sources. Browse by date and check the original reports.",
+                  "Claude 更新了什么？按日期查看 Anthropic 的模型发布、安全限制与研究进展，对照媒体报道和原文，了解哪些变化会影响实际使用。"),
     "gemini": ("Follow Google Gemini model releases, API changes and new features across Google products.",
                "按日期查看谷歌 Gemini 的模型发布、API 变化和产品功能更新。"),
     "deepseek": ("Follow DeepSeek model releases, independent evaluations and developer adoption.",
@@ -82,6 +100,35 @@ def modified_at(records):
             if reviewed.tzinfo:
                 edited = max(edited, reviewed)
     return edited
+
+
+def publisher_reports(slug, records, locale, archive):
+    """Show up to three dated first-party reports with links to both versions."""
+    links, seen = [], set()
+    esc = archive.esc
+    for row in records:
+        if ((row.get("evidence") or {}).get("type") != "official_release"
+                or row.get("date_basis") != "source_published" or not row.get("source_published")):
+            continue
+        url = archive.safe_url(row["url"])
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or parsed.netloc not in _PUBLISHERS.get(slug, ())
+                or url in seen):
+            continue
+        seen.add(url)
+        day = row["published"].astimezone(archive.LOCAL_TZ).date()
+        date = row["source_published"].astimezone(archive.LOCAL_TZ).date()
+        path = archive.article_path(locale, day, row)
+        links.append(f'<li><a href="{esc(path)}">{esc(archive.clean_text(row[locale]["title"]))}</a>'
+                     f'<span class="topic-source"><time datetime="{date}">{date}</time> · '
+                     f'{_source_link(row, archive)}</span></li>')
+        if len(links) == 3:
+            break
+    if not links:
+        return ""
+    label = "From the company" if locale == "en" else "厂商原文"
+    return (f'<section class="topic-timeline" id="company-reports"><h2>{label}</h2>'
+            f'<div class="topic-day"><h3>{esc(NAMES[slug])}</h3><ul>{"".join(links)}</ul></div></section>')
 
 
 def _comparison(days, locale):
@@ -177,6 +224,9 @@ def render(output, locale, topics, archive):
         nav = [f'<a href="{archive.field_path(locale, "ai")}">{"Latest AI news" if en else "最新 AI 新闻"}</a>',
                f'<a href="{archive.daily_brief_path(locale)}">{"Daily editions" if en else "AI 日报"}</a>',
                f'<a href="#timeline">{"Timeline" if en else "时间线"} ↓</a>']
+        reports = publisher_reports(slug, records, locale, archive)
+        if reports:
+            nav.append(f'<a href="#company-reports">{"From the company" if en else "厂商原文"} ↓</a>')
         nav.extend(f'<a href="{archive.topic_path(locale, key)}">{label}</a>'
                    for key, label in NAMES.items() if key != slug and key in topics)
         note, part = _background(slug, records, locale, archive)
@@ -189,7 +239,7 @@ def render(output, locale, topics, archive):
         body = (f'<section class="archive-hero archive-explore-hero"><p class="section-index">{section} · {updated} {period}</p>'
                 f'<h1>{esc(title)}</h1><p>{esc(description)}</p></section>'
                 f'<nav class="archive-period-nav topic-nav">{"".join(nav)}</nav>'
-                f'<div class="topic-overview">{_latest(records[0], days[0], locale, archive)}{note}</div>'
+                f'<div class="topic-overview">{_latest(records[0], days[0], locale, archive)}{note}</div>{reports}'
                 f'<section id="timeline" class="topic-timeline"><h2>{"News timeline" if en else "报道时间线"}</h2>'
                 f'<p>{_comparison(days, locale)} {counts}</p>{"".join(timeline)}</section>')
         structured = {
@@ -204,7 +254,7 @@ def render(output, locale, topics, archive):
             structured["hasPart"] = {**part, "url": canonical + "#comparison"}
         target = output / path.strip("/") / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        page_title = f"{title} & Timeline" if en else f"{title}与时间线"
+        page_title = _PAGE_TITLES.get(slug, (f"{title} — Timeline", f"{title}｜时间线"))[0 if en else 1]
         page = archive.page_shell(locale, f'{page_title} | {archive.COPY[locale]["brand"]}',
                                   description, canonical, alternate, body, structured)
         # Keep the cache key for non-topic archive pages unchanged.

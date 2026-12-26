@@ -81,6 +81,19 @@ class SearchIndexingTests(unittest.TestCase):
         self.assertEqual(counts["measurement_coverage"], 0.5)
         self.assertEqual([counts[key] for key in ("unknown", "missed", "due", "upcoming")], [1, 1, 1, 1])
 
+    def test_indexing_weeks_exclude_partially_measured_days(self):
+        def lead(day, status):
+            return {"url": URL + str(day), "published_at": tracker.timestamp(f"2026-11-{day}T23:59:00+08:00"),
+                    "locale": "en", "cohorts": ["field:ai"], "checkpoints": {"72": {"status": status}}}
+        rows = [lead(25, "indexed"), lead(24, "unknown"), lead(18, "indexed"), lead(17, "not_indexed")]
+        weeks = tracker.report(rows, NOW, "test")["indexing_weeks"]
+        self.assertEqual(weeks["current"]["end_date"], "2026-11-24")
+        self.assertEqual(weeks["current"]["leads"]["url_count"], 2)
+        self.assertEqual(weeks["current"]["leads"]["rates_by_locale"]["all"]["72"]["index_rate"], 1)
+        self.assertEqual(weeks["previous"]["leads"]["rates_by_locale"]["all"]["72"]["index_rate"], 0)
+        self.assertNotIn("urls", weeks["current"]["leads"])
+        self.assertEqual(weeks["previous"]["ai_articles"]["rates_by_locale"], {})
+
     def test_ai_search_compares_equal_finalized_weeks_and_weights_positions(self):
         def row(day, impressions, clicks, position):
             return {"keys": [f"2026-11-{day:02d}"], "impressions": impressions,
@@ -97,15 +110,17 @@ class SearchIndexingTests(unittest.TestCase):
             f = body["dimensionFilterGroups"][0]["filters"][0]
             if f["dimension"] == "page":
                 self.assertEqual(f["operator"], "equals")
-                self.assertIn(f["expression"], [tracker.SITE + locale + "/fields/ai/" for locale in ("en", "zh")])
+                self.assertRegex(f["expression"], r"^https://polyemergence\.com/(en|zh)/(fields/(ai|robotics_autonomy)|topics/(anthropic|openai|gemini|deepseek))/$")
                 return data
             self.assertEqual(f["operator"], "includingRegex")
             return {"rows": [row(25, 2, 0, 4)]} if re.search(f["expression"], "最新AI新闻") else {}
         with patch.object(tracker, "gsc_post", side_effect=reply) as request:
             result = tracker.ai_search_report(None, NOW)
-            self.assertEqual(request.call_count, 7)
+            self.assertEqual(request.call_count, 12)
             self.assertIs(tracker.ai_search_report(None, NOW + timedelta(hours=11), result), result)
-            self.assertEqual(request.call_count, 7)
+            self.assertEqual(request.call_count, 12)
+            self.assertEqual(result["current"]["zh_anthropic"]["impressions"], 4)
+            self.assertEqual(result["current"]["en_robotics"]["impressions"], 4)
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["lag_days"], 2)
         self.assertEqual(result["previous"]["start_date"], "2026-11-12")

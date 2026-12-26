@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 
 # Bump for editorial changes to these pages, never on scheduled re-exports.
-EDITED_AT = datetime.fromisoformat("2026-12-20T18:07:00+08:00")
+EDITED_AT = datetime.fromisoformat("2026-12-26T10:02:00+08:00")
 
 
 class Comparison(NamedTuple):

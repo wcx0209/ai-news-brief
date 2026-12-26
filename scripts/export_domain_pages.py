@@ -56,10 +56,10 @@ RELATED_FIELDS = {
     "advanced_manufacturing": [("robotics_autonomy", "Automation and production-line integration", "自动化与产线集成"), ("advanced_materials", "Material processing and production yield", "材料加工与生产良率"), ("energy_storage", "Industrial energy use and infrastructure", "工业能源使用与基础设施")],
 }
 SEO_TITLES = {
-    "ai": ("AI News — Latest Models, Agents & Research", "AI 新闻｜最新大模型、智能体与人工智能研究"),
+    "ai": ("AI News — Models, Agents & Research From the Past 48 Hours", "AI 新闻｜近 48 小时大模型发布、智能体与研究进展"),
     "programmable_life": ("Biotech News", "生物技术新闻"),
     "energy_storage": ("Energy Storage News", "储能与新能源新闻"),
-    "robotics_autonomy": ("Robotics News", "机器人新闻"),
+    "robotics_autonomy": ("Robotics News — Humanoids, Automation & Self-Driving Cars", "机器人新闻｜人形机器人、工业自动化与自动驾驶"),
     "quantum_technology": ("Quantum Computing News", "量子计算新闻"),
     "space_economy": ("Space News", "商业航天新闻"),
     "advanced_materials": ("Materials Science News", "材料科学与新材料新闻"),
@@ -73,7 +73,7 @@ SEO_TITLES = {
 # a complete page; optional domain["seo"][locale] values can override this copy.
 SEO = {
     "ai": {
-        "en": ("AI News", "Read the latest AI news from the past 48 hours. Follow model releases, AI agents, research and policy with concise summaries, publication times and original sources.", "We select AI news by the novelty of the development, what it changes and who it affects. The 48-hour window starts when the original report is published. Each summary links to the source so you can check the claim.", "Foundation models · AI agents · AI infrastructure · Research · Regulation"),
+        "en": ("AI News", "Catch up on AI news from the past 48 hours. See what changed in models, agents and research, when it happened and where to read the original report.", "We select AI news by the novelty of the development, what it changes and who it affects. The 48-hour window starts when the original report is published. Each summary links to the source so you can check the claim.", "Foundation models · AI agents · AI infrastructure · Research · Regulation"),
         "zh": ("AI 新闻与人工智能动态", "过去 48 小时有哪些 AI 新闻值得关注？查看最新大模型、智能体、人工智能研究与监管动态。每条新闻附中文摘要、原文发布时间和来源链接。", "我们根据一条消息有何新意、改变了什么、会影响谁来筛选 AI 新闻。48 小时从原文发布时算起。每条摘要都附原文链接，方便核对报道中的说法。", "大模型 · AI 智能体 · 算力基础设施 · 研究 · 监管"),
     },
     "programmable_life": {
@@ -85,7 +85,7 @@ SEO = {
         "zh": ("新能源新闻与能源储存", "追踪新能源新闻、储能技术、电池、地热、先进核能与核聚变，连接研究突破、电网部署与产业商业化。", "关注能源如何生产、储存和输送。观察电池性能、长时储能、稳定低碳电力与电网接入，也关注决定规模化部署的工程条件和经济性。", "电池 · 长时储能 · 光伏与电网 · 地热 · 核聚变"),
     },
     "robotics_autonomy": {
-        "en": ("Robotics News & Autonomous Systems", "Robotics news on humanoids, industrial robots, autonomous vehicles, drones and embodied AI. Read original-source summaries of research, products and real-world deployments.", "Track machines that sense, decide and act in the physical world. Coverage distinguishes demonstrations from practical deployments and follows manipulation, navigation, safety, reliability and the cost of useful work.", "Humanoid robots · Industrial automation · Autonomous vehicles · Drones · Embodied AI"),
+        "en": ("Robotics News & Autonomous Systems", "Which robots are working in factories and on roads, and which are still in trials? Follow humanoids, industrial robots and autonomous vehicles with source links.", "Track machines that sense, decide and act in the physical world. Coverage distinguishes demonstrations from practical deployments and follows manipulation, navigation, safety, reliability and the cost of useful work.", "Humanoid robots · Industrial automation · Autonomous vehicles · Drones · Embodied AI"),
         "zh": ("机器人新闻与自主系统", "精选机器人新闻，涵盖人形机器人、工业机器人、自动驾驶、无人机与具身智能，追踪研究、产品与真实部署。", "关注能够感知、决策并作用于物理世界的机器。区分演示与实际部署，观察操作、导航、安全、可靠性，以及完成有效工作的成本。", "人形机器人 · 工业自动化 · 自动驾驶 · 无人机 · 具身智能"),
     },
     "quantum_technology": {
@@ -453,14 +453,9 @@ def story_markup(item, locale, corpus, public, lead=False, domains=None, tier="f
     if not parse_datetime(item.get("source_published_at")):
         published_label = "Published" if locale == "en" else "发布时间"
     original_label = "Read original" if locale == "en" else "阅读原文"
-    summary_label = "Read summary" if locale == "en" else "阅读摘要"
-    field = item_domain(item, domains) if domains else item.get("domain")
-    local_headline = summary_url if field == "ai" else None
-    headline_link = (f'<a href="{esc(local_headline)}">' if local_headline
+    headline_link = (f'<a href="{esc(summary_url)}">' if summary_url
                      else f'<a href="{esc(original)}" target="_blank" rel="noopener noreferrer">')
     actions = f'<a class="read-link" href="{esc(original)}" target="_blank" rel="noopener noreferrer">{original_label} ↗</a>'
-    if summary_url and not local_headline:
-        actions += f'<a class="read-link" href="{esc(summary_url)}">{summary_label} →</a>'
     evidence_parts = evidence_labels(item, locale)
     heading_evidence = [part for key, part in zip(("type", "stage"), evidence_parts)
                         if part and (key != "stage" or (item.get("evidence") or {}).get(key) not in {None, "unknown", "unspecified"})]
@@ -693,7 +688,7 @@ def page_graph(markup):
     return json.loads(match[1]).get("@graph", []) if match else []
 
 
-def ai_last_modified(previous, graph, now):
+def field_last_modified(previous, graph, now):
     """An unchanged edition keeps its last edit date across scheduled exports."""
     if previous.is_file():
         old = page_graph(previous.read_text(encoding="utf-8"))
@@ -825,6 +820,13 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
     source_note = ("PolyEmergence summarises selected reports. Each brief links to the original for verification. The sources below are examples we monitor." if locale == "en" else "PolyEmergence 筛选报道并撰写摘要，每条简报均附原文链接，方便核对。以下是我们持续关注的部分信息源。")
     source_links = "".join(f'<li><a href="{esc(source_home(s[0]))}" target="_blank" rel="noopener noreferrer">{esc(s[1])}</a></li>' for s in source_list)
     coverage_title = esc(copy["heading"])
+    field_archive = f'/{locale}/archive/fields/{domain["id"]}/'
+    archive_href = f"/{locale}/archive/"
+    archive_label = "Browse historical editions" if locale == "en" else "浏览历史归档"
+    if domain["id"] != "ai" and (public / field_archive.strip("/") / "index.html").is_file():
+        archive_href = field_archive
+        label = localized(domain.get("label"), locale, copy["heading"])
+        archive_label = f"{label} archive" if locale == "en" else f"{label}历史报道"
     if domain["id"] == "ai":
         coverage_title = "How we select AI news" if locale == "en" else "我们如何筛选 AI 新闻"
         rss_label = "Subscribe to AI news via RSS" if locale == "en" else "订阅 AI 新闻 RSS"
@@ -833,7 +835,7 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
         source_note += f' · <a href="/{locale}/syndication/">{label} →</a>'
     evergreen = (f'<div><p class="section-index">{heading}</p><h2>{coverage_title}</h2><p>{esc(copy["intro"])}</p>'
                  + (f'<p class="field-scope">{esc(copy["scope"])}</p>' if copy["scope"] else "")
-                 + f'<p><a class="tech-news-hub-link" href="{hub_path(locale)}">{"Tech News: all fields" if locale == "en" else "科技新闻总览：所有领域"}</a> · <a href="/{locale}/archive/">{"Browse historical editions" if locale == "en" else "浏览历史归档"} →</a> · <a href="/{locale}/standards/">{"Editorial standards" if locale == "en" else "编辑标准"}</a></p></div>'
+                 + f'<p><a class="tech-news-hub-link" href="{hub_path(locale)}">{"Tech News: all fields" if locale == "en" else "科技新闻总览：所有领域"}</a> · <a href="{archive_href}">{esc(archive_label)} →</a> · <a href="/{locale}/standards/">{"Editorial standards" if locale == "en" else "编辑标准"}</a></p></div>'
                  + (f'<div id="field-sources"><h3>{source_heading}</h3><p>{source_note}</p><ul>{source_links}</ul></div>' if source_links else f'<div id="field-sources"><h3>{source_heading}</h3><p>{"Source coverage for this field is still being configured. Stories are not added merely to fill the briefing." if locale == "en" else "本领域的信息源仍在配置中，不会为填充简报而补入新闻。"}</p></div>')
                  + render_related_fields(domain["id"], locale, domains))
     page = replace_content(page, "section", "field-seo-content", evergreen)
@@ -873,12 +875,12 @@ def render_field_page(shell, domain, locale, domains, feed, sources, corpus, pub
             {"@type": "ItemList", "@id": url + "#brief-list", "name": ("Past 48 hours" if locale == "en" else "最近 48 小时"), "numberOfItems": len(items), "itemListElement": [brief_list_item(item, n, locale, corpus, public) for n, item in enumerate(items, 1)]},
         ],
     }
+    collection, listing = graph["@graph"][-2:]
     if domain["id"] == "ai":
-        collection, listing = graph["@graph"][-2:]
         listing["name"] = brief_title + " · " + listing["name"]
-        if items and generated and generated <= now:
-            previous = public / field_path(locale, "ai").lstrip("/") / "index.html"
-            collection["dateModified"] = ai_last_modified(previous, graph, now)
+    if items and generated and generated <= now:
+        previous = public / field_path(locale, domain["id"]).lstrip("/") / "index.html"
+        collection["dateModified"] = field_last_modified(previous, graph, now)
     page = re.sub(r'<script\b[^>]*type="application/ld\+json"[^>]*>.*?</script>', lambda _: '<script type="application/ld+json">' + json_script(graph) + '</script>', page, count=1, flags=re.S)
     return "\n".join(line.rstrip() for line in page.split("\n"))
 
@@ -1089,10 +1091,10 @@ def export(public, registry_path, feed_path, sources_path, articles_path=None, n
                 page = render_field_page(shell, domain, locale, domains, published_feed, sources, corpus, public, at, observations)
                 return sync_latest_weekly_link(page, locale, weekly, domain["id"])
             page = field_at(now)
+            graph = page_graph(page)
+            lastmods[SITE + path] = graph[-2].get("dateModified")
             if domain["id"] == "ai":
-                ai_graph = page_graph(page)
-                write_ai_rss(destination.with_name("feed.xml"), ai_graph, locale)
-                lastmods[SITE + path] = ai_graph[-2].get("dateModified")
+                write_ai_rss(destination.with_name("feed.xml"), graph, locale)
             destination.write_text(page, encoding="utf-8")
             write_rolling_page(destination, page, deadlines[domain["id"]], field_at)
             urls.append(SITE + path)

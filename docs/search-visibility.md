@@ -21,6 +21,7 @@ select generated_at, report->>'mode' as mode,
        report->'ai_articles'->'story_count' as ai_stories,
        report->'ai_articles'->'url_count' as ai_urls,
        report->'ai_articles'->'rates_by_locale'->'all'->'24' as ai_24h_checkpoint,
+       report->'indexing_weeks' as completed_checkpoints,
        report->'ai_search' as search_comparison
 from search_monitor_private.latest_report
 where id = 1;
@@ -38,10 +39,13 @@ Each group has a `urls` array with individual status and observation times. The 
 | --- | --- |
 | `site` | Entire property |
 | `en_channel`, `zh_channel` | Exact canonical URLs of the English and Chinese AI field pages, across all queries |
+| `en_robotics`, `zh_anthropic`, `zh_deepseek`, `en_openai`, `en_gemini` | Exact robotics field and company or model topic pages in the indicated languages |
 | `en_exact`, `zh_exact` | Exact AI news phrase, ignoring case. Chinese includes AI 新闻, AI新闻 and 人工智能新闻 |
 | `en_related`, `zh_related` | Broader AI news phrases, including the exact terms. English includes artificial intelligence news. Chinese includes phrases such as 今日 AI 新闻 and 人工智能动态 |
 
-Query groups refer to the wording of the search, across all pages and countries. The groups overlap with page totals. Summing them would double count impressions. The monitor requests daily aggregates without collecting individual search terms. It refreshes these comparisons at most once every 12 hours on automatic runs, with up to seven Search Analytics requests per refresh.
+Query groups overlap with page totals. Summing them would double count impressions. The monitor requests daily aggregates without collecting individual search terms. It refreshes these comparisons at most once every 12 hours on automatic runs, with up to twelve Search Analytics requests per refresh.
+
+The private report also compares `indexing_weeks.current` and `indexing_weeks.previous`. Each covers seven Singapore publication dates whose 72-hour checkpoint and six-hour grace period have closed. Inspect the date ranges and measured, missed and unknown counts for leads, AI editions and sampled AI articles. Empty groups contain no rates. These cohorts reuse the existing inspections.
 
 `status` can be `ok`, `no_final_site_data`, `stale` or `unavailable`. A stale result keeps its original `checked_at` so a failed refresh cannot be mistaken for new data. Read the report-level `mode` to identify incomplete article inspections.
 

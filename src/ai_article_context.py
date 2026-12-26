@@ -1,7 +1,7 @@
 """Bilingual analysis attached only to the exact two official reports it discusses."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass(frozen=True)
@@ -12,10 +12,12 @@ class Comparison:
     previous_terms: tuple[str, ...]
     en: tuple[str, str]
     zh: tuple[str, str]
+    edited_at: datetime = datetime(2026, 12, 20, 10, 10, tzinfo=timezone.utc)
 
 
 # Require the original URLs AND supporting details in the archive. A related
 # headline, a syndication or a similarly named model is insufficient.
+DECEMBER_UPDATE = datetime(2026, 12, 26, 2, 4, tzinfo=timezone.utc)
 COMPARISONS = (
     Comparison(
         "https://www.amd.com/en/blogs/2026/run-deepseek-v4-1-flash-ryzen-ai-max-pro-400-agentic-pcs.html",
@@ -165,8 +167,57 @@ COMPARISONS = (
          "Thinking Machines 最初通过 Tinker 提供 Inkling 2 Small，并公布了开放权重的计划。之后 Cerebras 报告的每秒最高 2,000 个词元，测的是自家云平台。"
          "换一套硬件就需要重新测。做交互应用时，还要量一量用户发出请求后多久才能看到第一个字。"),
     ),
+    Comparison(
+        "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+        "https://www.anthropic.com/news/expanding-safeguards-ai-research",
+        ("Opus 5.6", "Sonnet 5.6", "stricter safeguards", "pricing per token"),
+        ("next Opus", "pretraining"),
+        ("What does unchanged token pricing leave out?",
+         "Anthropic says the price per token stayed the same for Opus 5.6 and Sonnet 5.6. "
+         "Its earlier research policy singled out the next Opus for restrictions on pretraining work. "
+         "For a team comparing upgrades, count completed tasks and time spent on manual review alongside the bill. "
+         "The earlier policy alone cannot tell you how often either model will decline your team's requests."),
+        ("每个词元价格没变，完成一项工作的成本呢？",
+         "Anthropic 称 Opus 5.6 和 Sonnet 5.6 沿用此前的词元单价。更早的政策说明专门提到对下一代 Opus 参与预训练研究的限制。"
+         "团队评估升级时，可以在同一批日常任务上同时记下账单、完成量和人工复核时间。仅凭此前的政策，无法推算两个模型在这些任务上的拒答率。"),
+        DECEMBER_UPDATE,
+    ),
+    Comparison(
+        "https://openai.com/index/chatgpt-financial-services-updates",
+        "https://openai.com/index/introducing-gpt-6-3-astra",
+        ("GPT-6.3 Astra", "LSEG", "Grata", "screeners"), ("persistent mode", "hours"),
+        ("Did the model improve, or did it get better data?",
+         "OpenAI introduced Astra with a mode for long-running work. Its financial services update also names "
+         "new data sources including LSEG and Grata. A company screener could now find more matches simply because "
+         "it covers more companies. To isolate the model's contribution, compare results on the same dated dataset "
+         "and check which companies met every condition."),
+        ("筛出的公司更多，是模型进步还是数据更全？",
+         "OpenAI 发布 Astra 时强调长时间执行任务的能力。这次金融服务更新还提到了 LSEG 和 Grata 等数据源。"
+         "筛选器多找出几家公司，可能只是因为数据库覆盖面扩大了。要看模型本身的贡献，可以固定同一天的数据和筛选条件，逐家核对入选公司是否满足所有要求。"),
+        DECEMBER_UPDATE,
+    ),
+    Comparison(
+        "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+        "https://openai.com/index/human-oversight-of-ai-research",
+        ("oversight agent", "multi-step", "actions"), ("research design", "comprehension"),
+        ("Can the reviewer explain a permitted action?",
+         "DeepMind describes checking actions as an agent works. OpenAI found that researchers sometimes struggled "
+         "to explain their agents' research decisions. A team can test both kinds of oversight on one finished assignment. "
+         "First check whether each step was allowed. Then ask a colleague to reconstruct why the agent chose that approach."),
+        ("每一步都获准执行，复核人能解释为什么吗？",
+         "DeepMind 介绍了如何在智能体工作时检查其操作。OpenAI 的调查发现，研究人员有时说不清智能体替他们做出的研究决策。"
+         "团队可以用同一项已完成的任务检验两件事。先看每一步是否经过授权，再请另一位同事根据记录还原智能体选择这条路线的理由。"),
+        DECEMBER_UPDATE,
+    ),
 )
 _BY_URL = {item.current: item for item in COMPARISONS}
+
+
+def comparison_modified(record, records, previous):
+    note = _BY_URL.get(record.get("url"))
+    if note and previous < note.edited_at and article_comparison(record, records, "en"):
+        return note.edited_at
+    return previous
 
 
 def _supports(record, terms):

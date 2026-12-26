@@ -1,9 +1,14 @@
 # Field SEO and navigation
 
-Updated 2026-12-12. Each registered field has its own English and Chinese
+Updated 2026-12-26. Each registered field has its own English and Chinese
 landing page at `/{locale}/fields/{domain_id}/`. The homepage presents those
 fields before displaying any news; field pages display only their own current
 48-hour briefing.
+
+All fields link each headline to its published summary in the reader's language
+when available. The source remains a separate action and serves as the fallback
+when no summary exists. Nonempty editions use the same modification timestamp
+in the field sitemap and structured data, preserved across unchanged exports.
 
 ## AI news
 
@@ -15,7 +20,10 @@ link readers back to the current edition.
 The cloud export builds each AI page and its adjacent `feed.xml` together.
 Their lists reflect the 48 hours before export. The browser and API also expire
 stories at access time, so counts can fall between builds. The field sitemap
-keeps the previous modification time when the published news list is unchanged.
+keeps the previous modification time when the published graph is unchanged.
+AI articles and daily editions link to their matching topic timelines. A
+timeline features up to three company reports with known source dates, an
+official release classification and a matching publisher host.
 
 REST and MCP searches for `AI news` and `最新 AI 新闻` select the current 48-hour
 brief. Queries for `AI news today` and `今日 AI 新闻` start at midnight in Singapore.

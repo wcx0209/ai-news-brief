@@ -977,7 +977,7 @@ function updateEditionNote() {
 }
 
 function storyHeadingMarkup(item, text) {
-  const detail = item.domain === "ai" && publishedArticleUrl(item);
+  const detail = publishedArticleUrl(item);
   const target = detail ? "" : ' target="_blank" rel="noopener noreferrer"';
   return `<div class="story-heading"><h3><a href="${escapeHtml(detail || safeUrl(item.url))}"${target}>${escapeHtml(text.title)}</a></h3><div class="story-meta"><span class="story-source">${escapeHtml(item.source)} · ${escapeHtml(COPY[state.locale].filters[categoryFor(item)] || "")}</span>${publishedTimeMarkup(item)}</div>${evidenceMarkup(item)}${relatedMarkup(item)}</div>`;
 }

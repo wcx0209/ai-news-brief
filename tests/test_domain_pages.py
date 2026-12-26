@@ -384,6 +384,8 @@ class DomainPagesTests(unittest.TestCase):
                     graph = pages.page_graph(page)
                     self.assertEqual(graph[-2]["dateModified"], dates[base])
                     self.assertEqual(pages.parse_datetime(dates[base]), self.now + timedelta(hours=expected))
+                    life = pages.SITE + pages.field_path(locale, "programmable_life")
+                    self.assertEqual(pages.parse_datetime(dates[life]), self.now)
                     rss = pages.ET.parse(path / "feed.xml").getroot().find("channel")
                     self.assertEqual(rss.findtext("link"), base)
                     self.assertEqual([i.findtext("link") for i in rss.findall("item")], [items[0]["url"]])
@@ -392,7 +394,7 @@ class DomainPagesTests(unittest.TestCase):
                     self.assertIn("11:00:00", rss.findtext("item/pubDate"))
                     self.assertFalse((public / locale / "fields/programmable_life/feed.xml").exists())
 
-    def test_ai_headline_uses_existing_local_summary_and_original_action(self):
+    def test_all_fields_use_existing_local_summary_and_original_action(self):
         ai = self.item("abc", domain="ai")
         with tempfile.TemporaryDirectory() as directory:
             public = Path(directory)
@@ -414,8 +416,8 @@ class DomainPagesTests(unittest.TestCase):
                 wrong_target = self.render([mislinked], public, locale, {"mislinked": corpus["abc"]}, self.domains[0])
                 self.assertIn(f'<h3><a href="{mislinked["url"]}" target="_blank"', wrong_target)
                 other = self.render([self.item("abc")], public, locale, corpus)
-                self.assertIn(source_heading, other)
-                self.assertIn(f'<a class="read-link" href="{url}">', other)
+                self.assertIn(f'<h3><a href="{url}">', other)
+                self.assertIn(f'<a class="read-link" href="{ai["url"]}" target="_blank"', other)
 
     def test_empty_and_future_registered_fields_have_honest_useful_pages(self):
         domain = {"id": "new_field", "label": {"en": "New field", "zh": "新领域"}, "description": {"en": "A real scope", "zh": "具体报道范围"}, "seo": {"en": {"heading": "Custom field news", "intro": "Custom editorial scope"}}}

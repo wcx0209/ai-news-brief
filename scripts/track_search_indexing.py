@@ -199,6 +199,11 @@ ANALYTICS = f"https://www.googleapis.com/webmasters/v3/sites/{quote(SITE, safe='
 AI_SEARCH_FILTERS = {
     "en_channel": ("page", "equals", SITE + "en/fields/ai/"),
     "zh_channel": ("page", "equals", SITE + "zh/fields/ai/"),
+    "en_robotics": ("page", "equals", SITE + "en/fields/robotics_autonomy/"),
+    "zh_anthropic": ("page", "equals", SITE + "zh/topics/anthropic/"),
+    "zh_deepseek": ("page", "equals", SITE + "zh/topics/deepseek/"),
+    "en_openai": ("page", "equals", SITE + "en/topics/openai/"),
+    "en_gemini": ("page", "equals", SITE + "en/topics/gemini/"),
     "en_exact": ("query", "includingRegex", r"(?i)^ai news$"),
     "zh_exact": ("query", "includingRegex", r"(?i)^(ai\s*新闻|人工智能新闻)$"),
     "en_related": ("query", "includingRegex", r"(?i)\b(ai|artificial intelligence)\s+news\b"),
@@ -234,7 +239,7 @@ def period_metrics(days, start, end):
 
 
 def ai_search_report(session, now, previous=None, force=False):
-    """Collect at most seven low-cardinality requests per refresh."""
+    """One site request plus one request per fixed page or query group."""
     if (not force and previous and previous.get("status") in {"ok", "no_final_site_data"}
             and now - timestamp(previous["checked_at"]) < timedelta(hours=12)):
         return previous
@@ -448,6 +453,22 @@ def ai_article_report(rows, now):
     return sample
 
 
+def indexing_weeks(leads, editions, samples, now):
+    """Compare two complete publication weeks after the last inspection window closes."""
+    cutoff = (now - timedelta(hours=max(CHECKS)) - GRACE).astimezone(SINGAPORE).date()
+    weeks = {}
+    for key, end in (("current", cutoff), ("previous", cutoff - timedelta(days=7))):
+        start = end - timedelta(days=7)
+        week = {"start_date": start.isoformat(), "end_date": (end - timedelta(days=1)).isoformat()}
+        for name, group in (("leads", leads), ("ai_editions", editions), ("ai_articles", samples)):
+            selected = [row for row in group if start <= row["published_at"].astimezone(SINGAPORE).date() < end]
+            counts = cohort_report(selected, now)
+            del counts["urls"]
+            week[name] = counts
+        weeks[key] = week
+    return weeks
+
+
 def report(rows, now, mode, ai_search=None):
     leads, editions, samples = [], [], []
     for row in rows:
@@ -461,6 +482,7 @@ def report(rows, now, mode, ai_search=None):
     return {"as_of_utc": now.isoformat(), "mode": mode, "scope": "Previous 35 days by site publication time",
             **cohort_report(leads, now), "ai_editions": cohort_report(editions, now),
             "ai_articles": ai_article_report(samples, now),
+            "indexing_weeks": indexing_weeks(leads, editions, samples, now),
             "ai_search": ai_search or {"status": "unavailable"}}
 
 

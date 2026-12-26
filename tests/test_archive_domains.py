@@ -60,16 +60,16 @@ class ArchiveDomainTests(unittest.TestCase):
         self.assertNotIn("publisher", archive.source_citation({**record, "source": "GitHub Trending"})["citation"])
         self.assertEqual(archive.source_citation({**record, "url": "javascript:bad()"}), {})
 
-    def test_live_feed_links_only_to_included_ai_articles_and_preserves_feed_timestamp(self):
+    def test_live_feed_links_to_included_articles_in_any_field_and_preserves_feed_timestamp(self):
         urls = {lang: f"https://polyemergence.com/{lang}/archive/2026/11/12/story/" for lang in ("en", "zh")}
-        feed = {"generated_at": "unchanged", "items": [{"id": "story", "domain": "ai"}, {"id": "excluded", "canonical_urls": urls}]}
+        feed = {"generated_at": "unchanged", "items": [{"id": "story", "domain": "robotics_autonomy"}, {"id": "excluded", "canonical_urls": urls}]}
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "latest.json"
             path.write_text(json.dumps(feed))
             archive.link_feed_to_archive(path, [{"id": "story", "domain": "robotics_autonomy", "canonical_urls": urls}])
             saved = json.loads(path.read_text())
         self.assertEqual(saved["generated_at"], "unchanged")
-        self.assertEqual(saved["items"], [{"id": "story", "domain": "ai", "canonical_urls": urls}, {"id": "excluded"}])
+        self.assertEqual(saved["items"], [{"id": "story", "domain": "robotics_autonomy", "canonical_urls": urls}, {"id": "excluded"}])
 
     def test_prose_keeps_double_underscore_identifiers(self):
         prose = archive.archive_prose("Use `__init__` and __name__ without changing identifiers.")

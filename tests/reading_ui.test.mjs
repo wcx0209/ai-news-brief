@@ -78,7 +78,7 @@ test("AI highlights refresh across beats and sources without restoring the direc
   assert.equal(nodes.has("#field-grid"), false);
 });
 
-test("AI headlines keep their published archive destinations after hydration in either language", () => {
+test("Field headlines keep their published archive destinations after hydration in either language", () => {
   const { ui } = fixture();
   const canonical_urls = Object.fromEntries(["en", "zh"].map(locale =>
     [locale, `https://polyemergence.com/${locale}/archive/2026/11/30/model-release/`]));
@@ -86,6 +86,7 @@ test("AI headlines keep their published archive destinations after hydration in 
   for (const locale of ["en", "zh"]) {
     ui.state.locale = locale;
     const markup = ui.renderCard(item);
+    assert.ok(ui.renderCard({ ...item, domain: "robotics_autonomy" }).includes(`<h3><a href="${canonical_urls[locale]}">`));
     assert.ok(markup.includes(`<h3><a href="${canonical_urls[locale]}">`));
     assert.ok(markup.includes('class="read-link" href="https://example.com/story" target="_blank"'));
     assert.ok(markup.includes(canonical_urls[locale] + "?utm_source=share"));
