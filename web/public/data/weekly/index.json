@@ -2,6 +2,26 @@
   "editions": [
     {
       "canonical_urls": {
+        "en": "https://polyemergence.com/en/weekly/2026-12-14/",
+        "zh": "https://polyemergence.com/zh/weekly/2026-12-14/"
+      },
+      "en": {
+        "dek": "An 896-page paper and a robot model available by application pose a question for outside teams. Which results can they independently check?",
+        "title": "AI proof claims face scrutiny as a robot model takes on new hardware"
+      },
+      "id": "2026-12-14",
+      "json_url": "https://polyemergence.com/data/weekly/2026-12-14.json",
+      "modified_at": "2026-12-27T12:47:56.239468Z",
+      "published_at": "2026-12-27T12:47:56.239468Z",
+      "week_end": "2026-12-20",
+      "week_start": "2026-12-14",
+      "zh": {
+        "dek": "一篇 896 页的论文和一个可申请试用的机器人模型，都把同一个问题留给了外部团队。哪些结果经得起独立检验？",
+        "title": "AI 提交数百页数学证明，机器人模型迎来跨设备测试"
+      }
+    },
+    {
+      "canonical_urls": {
         "en": "https://polyemergence.com/en/weekly/2026-12-07/",
         "zh": "https://polyemergence.com/zh/weekly/2026-12-07/"
       },
@@ -101,7 +121,7 @@
       }
     }
   ],
-  "latest": "2026-12-07",
-  "modified_at": "2026-12-15T07:11:03.068929Z",
+  "latest": "2026-12-14",
+  "modified_at": "2026-12-27T12:47:56.239468Z",
   "schema_version": 1
 }
