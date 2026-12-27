@@ -162,8 +162,10 @@ class GitHubClient:
             if not attempt.exists():
                 continue
             response_paths = (attempt / 'weekly-review.json', attempt / 'model-response-texts.json')
-            if attempt.is_symlink() or any(path.exists() or path.is_symlink() for path in response_paths):
+            if attempt.is_symlink() or response_paths[0].exists() or response_paths[0].is_symlink():
                 raise RecoveryError('weekly_recovery_has_completed_report')
+            if response_paths[1].exists() or response_paths[1].is_symlink():
+                raise RecoveryError('weekly_recovery_saved_response_needs_review')
             if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_JSON_BYTES:
                 raise RecoveryError('weekly_recovery_missing_diagnostics')
             try:
@@ -245,6 +247,11 @@ def main():
                 stream.write(f"[Publication run / workflow]({result['run_url']})\n")
             if result.get('source_run_url'):
                 stream.write(f"[Prior transient failure]({result['source_run_url']})\n")
+    if (result['status'] == 'skipped'
+            and result['reason'] not in {'already_published', 'publication_in_progress'}):
+        print(f"::error::Weekly {result['week_start']} missing on main: {result['reason']}. "
+              "Inspect the publication artifact before another attempt.")
+        return 1
     return 0
 
 

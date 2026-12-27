@@ -289,6 +289,15 @@ class WeeklyGenerationTests(unittest.TestCase):
         self.assertEqual(review['audit'], first_audit)
         self.assertEqual(review['post_revision_audit'], final_audit)
 
+    def test_malformed_synthesis_requires_bounded_repair_even_if_first_audit_is_clean(self):
+        original = draft(self.packet)
+        original['en']['synthesis']['consequence'] = 'flattened'
+        call = MagicMock(side_effect=[original, {'issues': []}, draft(self.packet), {'issues': []}])
+        report, _ = generation.generate_review(plan(), self.issue, call)
+        self.assertEqual(report['editorial_review']['initial_validation_error'], 'weekly_synthesis_invalid_dimension')
+        self.assertEqual(call.call_args_list[-1].args[2], 'post_revision_editorial_check')
+        self.assertEqual(call.call_count, 4)
+
     def test_plan_repair_preserves_citation_validation_and_does_not_retry_again(self):
         original = draft(self.packet)
         original['zh']['main_events'].reverse()

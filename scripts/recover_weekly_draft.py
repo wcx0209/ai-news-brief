@@ -17,7 +17,8 @@ from generate_weekly_review import render_coverage, week_window
 from model_json import parse_json_response
 from publish_weekly import load_json
 from weekly_editorial import weekly_event_limit
-from weekly_generation import (AUDIT_PROMPT, CloudGemini, _validate_new_draft, build_packet, generate_review,
+from recover_weekly import transient_metadata
+from weekly_generation import (AUDIT_PROMPT, REPAIRABLE_STRUCTURE, CloudGemini, _validate_new_draft, build_packet, generate_review,
                                validate_draft, validate_editorial_audit)
 from weekly_publication import _require_original_for_high_impact, prepare_publication
 from weekly_source_reads import enrich_selected_sources
@@ -51,16 +52,25 @@ def retrieve(source_id, target, final_only=False):
 
 
 def restore(source, issue):
-    if {p.name for p in source.iterdir()} != {'attempt-1'}:
-        raise ValueError('weekly_repair_requires_single_failed_attempt')
+    entries = {p.name for p in source.iterdir()}
     attempt = source / 'attempt-1'
+    if entries == {'attempt-1', 'attempt-2'}:
+        # The earlier transport failure must contain no model text or review.
+        if (attempt.is_symlink() or not attempt.is_dir()
+                or any(f.exists() or f.is_symlink() for f in
+                       (attempt / 'model-response-texts.json', attempt / 'weekly-review.json'))
+                or not transient_metadata(load_json(attempt / 'generation-metadata.json'), issue['week_start'])):
+            raise ValueError('weekly_repair_requires_single_failed_attempt')
+        attempt = source / 'attempt-2'
+    elif entries != {'attempt-1'}:
+        raise ValueError('weekly_repair_requires_single_failed_attempt')
     if attempt.is_symlink() or not attempt.is_dir() or (attempt / 'weekly-review.json').is_file():
         raise ValueError('weekly_repair_invalid_source_artifact')
     prior = load_json(attempt / 'generation-metadata.json')
     replies = load_json(attempt / 'model-response-texts.json')
     calls = prior.get('calls')
     if (prior.get('week') != issue or prior.get('status') != 'failed'
-            or prior.get('validation_error') != 'weekly_event_plan_mismatch'
+            or prior.get('validation_error') not in REPAIRABLE_STRUCTURE
             or not isinstance(calls, list) or len(calls) != 1 or calls[0].get('purpose') != 'draft'
             or calls[0].get('finish_reason') != 'stop'
             or not isinstance(replies, list) or len(replies) != 1 or replies[0].get('purpose') != 'draft'
@@ -80,7 +90,7 @@ def restore(source, issue):
     try:
         validate_draft(draft, packet)
     except ValueError as exc:
-        if str(exc) != 'weekly_event_plan_mismatch':
+        if str(exc) != prior['validation_error']:
             raise
     else:
         raise ValueError('weekly_repair_prior_draft_already_complete')

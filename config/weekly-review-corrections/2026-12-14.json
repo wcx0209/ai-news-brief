@@ -1,0 +1,10 @@
+{
+  "week_start": "2026-12-14",
+  "source_run_id": "50881867510",
+  "instructions": [
+    "Keep the headline focused and within both length limits. Compare attributed mathematical claims with their verification requirements. Do not claim scientific consensus, acceptance or a prize. Distinguish the reported scope from broader conjectures.",
+    "Do not suggest that AI controlled metal printing unless that link is supported. Explain the concrete link between both cited events for each dimension. Do not imply acceleration from a one-week selection.",
+    "Check trial status, study stage, attribution and any reported patient death carefully. Do not infer causation, safety or efficacy. State specific limits of each source.",
+    "Use the paired bilingual output template for revision. The previous draft has misplaced title and support keys. Each synthesis dimension needs its own nested object including citations, separate from the overall citations."
+  ]
+}

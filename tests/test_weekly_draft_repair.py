@@ -79,6 +79,22 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'single_failed_attempt'):
             repair.restore(self.input, self.issue)
 
+    def test_saved_malformed_synthesis_after_empty_503(self):
+        second = self.input / 'attempt-2'
+        self.attempt.rename(second)
+        self.attempt.mkdir()
+        first = {'week': self.issue, 'status': 'failed', 'provider_status': 503, 'calls': [{'purpose': 'draft'}]}
+        write(self.attempt / 'generation-metadata.json', first)
+        self.prior['validation_error'] = 'weekly_synthesis_invalid_section_shape'
+        write(second / 'generation-metadata.json', self.prior)
+        self.complete['zh']['synthesis']['unexpected'] = 'misplaced'
+        write(second / 'model-response-texts.json', [
+            {'purpose': 'draft', 'finish_reason': 'stop', 'text': json.dumps(self.complete)}])
+        self.assertEqual(repair.restore(self.input, self.issue)[2], self.complete)
+        write(self.attempt / 'model-response-texts.json', [])
+        with self.assertRaisesRegex(ValueError, 'single_failed_attempt'):
+            repair.restore(self.input, self.issue)
+
     def test_refreshes_only_missing_sources_with_the_original_adapter(self):
         plan, catalog, _, _ = repair.restore(self.input, self.issue)
         old = {'status': 'retrieved', 'source_url': catalog[0]['url'], 'excerpt': 'original retained '}
