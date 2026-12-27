@@ -88,7 +88,7 @@ def restore(source, issue):
             or len(plan['shortlist']['main']) + len(plan['shortlist']['signals']) > weekly_event_limit()):
         raise ValueError('weekly_repair_saved_selection_mismatch')
     try:
-        validate_draft(draft, packet)
+        _validate_new_draft(draft, packet)
     except ValueError as exc:
         if str(exc) != prior['validation_error']:
             raise

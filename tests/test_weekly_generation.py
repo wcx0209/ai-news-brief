@@ -172,6 +172,15 @@ class WeeklyGenerationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generation.validate_draft(value, self.packet)
 
+    def test_weekly_subject_precedes_publisher_beat(self):
+        rows = [{'id': i, 'source_name': 'MIT Energy', 'source_category': 'energy_storage',
+                 'title_en': title, 'url': f'https://example.org/article/{i}'}
+                for i, title in enumerate(('MIT to install a quantum computer', 'Implant controls brain activity',
+                                           'A new investment round'))]
+        records, skipped = script.prepare_records(rows)
+        self.assertFalse(skipped)
+        self.assertEqual([r['domain'] for r in records], ['quantum_technology', 'neurotechnology', 'energy_storage'])
+
     def test_generated_urls_cannot_bypass_evidence_index(self):
         value = draft(self.packet)
         value['en']['main_events'][0]['what_changed'] = 'Read https://invented.example/claim'
@@ -184,10 +193,10 @@ class WeeklyGenerationTests(unittest.TestCase):
                 value = draft(self.packet)
                 value[locale]['title'] = ('研' if locale == 'zh' else 'A') * (limit + 1)
                 self.assertIs(generation.validate_draft(value, self.packet), value)
-                call = MagicMock(return_value=value)
+                call = MagicMock(side_effect=[value, {'issues': []}, value])
                 with self.assertRaisesRegex(ValueError, 'new_issue_title_must_be_concise'):
                     generation.generate_review(plan(), self.issue, call)
-                self.assertEqual(call.call_count, 1)
+                self.assertEqual(call.call_count, 3)
         value = draft(self.packet)
         value['zh']['title'] = '研' * 40
         value['en']['title'] = 'A' * 90
@@ -205,10 +214,10 @@ class WeeklyGenerationTests(unittest.TestCase):
                 value = draft(self.packet)
                 value['en']['title'] = title
                 self.assertIs(generation.validate_draft(value, self.packet), value)
-                call = MagicMock(return_value=value)
+                call = MagicMock(side_effect=[value, {'issues': []}, value])
                 with self.assertRaisesRegex(ValueError, 'new_issue_title_must_be_(topic_only|concise)'):
                     generation.generate_review(plan(), self.issue, call)
-                self.assertEqual(call.call_count, 1)
+                self.assertEqual(call.call_count, 3)
 
     def test_revised_new_issue_title_is_checked_before_spending_reaudit_call(self):
         audit = {'issues': [{'severity': 'medium', 'event_id': 'title', 'evidence_ids': ['source-1', 'source-2'],

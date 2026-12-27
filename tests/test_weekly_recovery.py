@@ -222,6 +222,16 @@ class GitHubBoundaryTests(unittest.TestCase):
             self.assertNotIn('shell', call.kwargs)
             self.assertEqual(call.kwargs['timeout'], 60)
 
+    def test_missing_issue_with_saved_response_fails_the_scheduled_check(self):
+        result = {'status': 'skipped', 'week_start': '2026-11-16',
+                  'reason': 'weekly_recovery_saved_response_needs_review'}
+        with patch.object(recovery, 'run_recovery', return_value=result), patch.dict('os.environ', {}, clear=True):
+            with patch('builtins.print') as message:
+                self.assertEqual(recovery.main(), 1)
+                self.assertIn('::error::', message.call_args.args[0])
+            result['reason'] = 'already_published'
+            self.assertEqual(recovery.main(), 0)
+
     def test_provider_exception_text_is_not_exposed(self):
         client = recovery.GitHubClient(CLOUD, self.root, Mock(side_effect=RuntimeError('secret-token')))
         with self.assertRaisesRegex(recovery.RecoveryError, '^weekly_recovery_github_command_failed$'):

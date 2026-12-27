@@ -77,6 +77,7 @@ def load_cloud_archive(issue):
 
 def prepare_records(rows, archives=None):
     from editorial_domains import domains, infer_domain
+    from weekly_reading import subject_domain
     from editorial_corrections import apply_reviewed_copy, reviewed_article
     from editorial_insights import evidence_type
     from relevance_filter import passes_source_ai_filter
@@ -101,7 +102,9 @@ def prepare_records(rows, archives=None):
         tags = tags if isinstance(tags, list) else []
         published = row.get('source_published_at')
         published = published.isoformat() if isinstance(published, datetime) else published
-        domain = infer_domain(row.get('category'), row.get('source_category'), ' '.join([title, source, *map(str, tags)]))
+        headline = ' '.join([title, row.get('title_zh') or ''])
+        domain = subject_domain(headline) or infer_domain(
+            row.get('category'), row.get('source_category'), ' '.join([headline, *map(str, tags)]))
         record = {'id': article_id, 'url': url, 'source': source, 'source_published_at': published,
                   'published_at': published, 'date_basis': 'source_published',
                   'source_dates': {'source_published_at': published, 'verified': True},

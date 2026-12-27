@@ -81,7 +81,7 @@ class WeeklyExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             paths = exporter.export_weeklies(output, [payload])
-            self.assertEqual(len(paths), 13)
+            self.assertEqual(len(paths), 15)
             self.assertTrue(all(path.is_file() for path in paths))
             manifest = json.loads((output / "data/weekly/index.json").read_text())
             self.assertEqual(manifest["latest"], payload["id"])

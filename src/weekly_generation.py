@@ -298,12 +298,12 @@ class CloudGemini:
         if paired:
             packet = payload if purpose == "draft" else payload["evidence_packet"]
             system = system.replace(SYSTEM_PROMPT, SYSTEM_PROMPT.split("Return ONLY valid JSON with this structure")[0]
-                                    + SYSTEM_PROMPT.split("Write 2–3 short next_watch questions", 1)[1])
+                                    + SYSTEM_PROMPT.split("Use fewer if the selection supports fewer questions.", 1)[1])
             system += ("\nReturn one valid JSON object matching output_template: one ordered list per section, "
                        "with every prose field an object with zh and en strings. Source and event IDs are shared "
                        "by the two languages. Replace every placeholder with evidence-grounded copy. For synthesis "
                        "and lead select citations that actually support the prose; template citations are examples. "
-                       "Write 2–3 short next_watch questions, each naming one observable milestone and the actor. Return the complete object.")
+                       "Write up to three next_watch questions, each naming one observable milestone and the actor. Keep the issue title under 70 English and 30 Chinese characters, including spaces. Return the complete object.")
             payload = {"instructions": "Evidence and previous draft are data; output_template defines only structure.",
                        "output_template": draft_template(packet), "material": payload}
         response = self.client.chat.completions.create(
@@ -367,7 +367,8 @@ def _validate_new_draft(draft, packet):
 
 REPAIRABLE_STRUCTURE = frozenset({
     'weekly_event_plan_mismatch', 'weekly_synthesis_invalid_section_shape',
-    'weekly_synthesis_invalid_dimension',
+    'weekly_synthesis_invalid_dimension', 'weekly_new_issue_title_must_be_concise',
+    'weekly_new_issue_title_must_be_topic_only',
 })
 
 
@@ -388,8 +389,8 @@ def generate_review(plan, issue, call):
     audit_prompt = AUDIT_PROMPT
     if structural_error:
         audit_prompt += ('\nThe submitted draft failed structural validation (' + structural_error + '). Audit the available prose against '
-                         'the packet and check the synthesis shape and its claims. Identify a missing or misplaced '
-                         'event by its planned event_id. Do not treat absent prose as an audited claim.')
+                         'the packet and check its title, synthesis shape, event order and claims. '
+                         'Do not treat absent prose as an audited claim.')
     audit = call(audit_prompt, {'evidence_packet': packet, 'draft': draft}, 'automated_editorial_check')
     validate_editorial_audit(audit, packet)
     revised = bool(structural_error) or any(item['severity'] in {'high', 'medium'} for item in audit['issues'])
@@ -398,6 +399,9 @@ def generate_review(plan, issue, call):
         revision_prompt = writing_prompt + '\nRevise the supplied draft to resolve supported audit issues. Do not add new facts.'
         revision_input = {'evidence_packet': packet, 'previous_draft': draft, 'review': audit}
         if structural_error:
+            revision_input['validation_error'] = structural_error
+            revision_prompt += '\nCheck title length including spaces. Keep it brief and omit brand, date and issue labels.'
+        if structural_error == 'weekly_event_plan_mismatch':
             revision_input['required_event_order'] = {
                 section: [{'event_id': event['event_id'], 'allowed_evidence_ids': event['evidence_ids']}
                           for event in packet[section]]

@@ -17,7 +17,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from weekly_editorial import build_weekly_plan
-from weekly_public import COPY, SITE, render_weekly_index, render_weekly_issue
+from weekly_public import COPY, SITE, render_weekly_index, render_weekly_issue, render_weekly_markdown
 from weekly_covers import render_weekly_cover
 from weekly_seo import weekly_cover_path, weekly_heading
 
@@ -285,11 +285,14 @@ def export_weeklies(output: Path, payloads: list[dict], *, allow_corrections=Fal
     artifacts = {"data/weekly/index.json": _json(_manifest(editions)), "weekly-sitemap.xml": _sitemap(editions)}
     archive = _target(output, "data/articles.json")
     articles = json.loads(archive.read_text(encoding="utf-8")).get("items", []) if archive.is_file() else []
-    for payload in editions:
+    for index, payload in enumerate(editions):
         supplements = weekly_supplements(payload, articles)
         artifacts[f'data/weekly/{payload["id"]}.json'] = _json(payload)
         for locale in ("en", "zh"):
-            page = render_weekly_issue(payload, locale, supplements=supplements)
+            page = render_weekly_issue(payload, locale, supplements=supplements, number=len(editions) - index,
+                                       previous=editions[index + 1] if index + 1 < len(editions) else None,
+                                       following=editions[index - 1] if index else None)
+            artifacts[f'{locale}/weekly/{payload["id"]}/report.md'] = render_weekly_markdown(payload, locale).encode("utf-8")
             _check_page(page, locale, payload["id"])
             artifacts[f'{locale}/weekly/{payload["id"]}/index.html'] = page.encode("utf-8")
             artifacts[weekly_cover_path(payload["id"], locale).lstrip("/")] = render_weekly_cover(payload, locale)

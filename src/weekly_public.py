@@ -9,7 +9,9 @@ from urllib.parse import unquote, urlsplit
 
 from source_images import normalize_source_url
 from weekly_editorial import REGISTERED_DOMAINS
-from weekly_seo import weekly_cover_path, weekly_heading, weekly_meta_title, weekly_topic
+from weekly_reading import event_index, related_events
+from editorial_domains import domains
+from weekly_seo import compact_weekly_period, weekly_cover_path, weekly_heading, weekly_meta_title, weekly_topic
 
 
 SITE = "https://polyemergence.com"
@@ -201,6 +203,94 @@ def _source_notes(ids, sources, locale, interpretation=False):
     return f'<details class="weekly-sources"><summary>{summary}</summary>{body}</details>'
 
 
+def _share(payload, locale, anchor="", title=""):
+    identifier = _edition_id(payload["id"])
+    label = "分享" if locale == "zh" else "Share"
+    url = SITE + _path(locale, identifier) + ("#" + anchor if anchor else "")
+    title = title or weekly_topic(payload, locale)
+    return (f'<button type="button" class="weekly-share" data-share-button data-share-locale="{locale}" '
+            f'data-share-title="{_esc(title)}" data-share-id="{identifier}-{anchor}" data-share-url="{url}" '
+            f'aria-label="{label} · {_esc(title)}">{label} ↗</button>')
+
+
+def _quick_read(content, locale):
+    synthesis = _obj(content.get("synthesis"))
+    links = []
+    for key in ("signal", "structure", "consequence"):
+        point = _obj(synthesis.get(key))
+        title = _text(point.get("title"))
+        if not title:
+            continue
+        if point.get("support") == "insufficient":
+            title = ("待验证 · " if locale == "zh" else "Open question · ") + title
+        links.append(f'<a href="#insight-{key}"><small>{COPY[locale][key]}</small>{_esc(title)}</a>')
+    if not links:
+        return ""
+    label = "本期速读" if locale == "zh" else "At a glance"
+    return f'<section class="weekly-quick"><h2>{label}</h2><div>{"".join(links)}</div></section>'
+
+
+def _jump_links(events, labels):
+    groups = {}
+    for number, (_, _, anchor, domain) in enumerate(events, 1):
+        if domain in REGISTERED_DOMAINS:
+            groups.setdefault(domain, []).append((number, anchor))
+    links = []
+    for domain, rows in groups.items():
+        label = _esc(labels.get(domain, domain))
+        for index, (number, anchor) in enumerate(rows):
+            text = f"{label} {number:02d}" if index == 0 else f"{number:02d}"
+            links.append(f'<a href="#{anchor}" aria-label="{label} {number:02d}">{text}</a>')
+    return "".join(links)
+
+
+def _lookback(previous, payload, locale, events):
+    if not previous or not _rows(previous.get(locale, {}).get("next_watch")):
+        return ""
+    zh = locale == "zh"
+    prior_id = _edition_id(previous["id"])
+    if date.fromisoformat(payload["id"]) - date.fromisoformat(prior_id) != timedelta(days=7):
+        return ""
+    questions = previous[locale]["next_watch"]
+    matches = related_events(previous, payload)
+    items = []
+    for index, question in enumerate(questions):
+        match = matches[index] if index < len(matches) else None
+        note = "本期未匹配到相关报道" if zh else "No match in this selection"
+        if match is not None and match < len(events):
+            _, row, anchor, _ = events[match]
+            label = "相关报道" if zh else "Related coverage"
+            note = f'{label} · <a href="#{anchor}">{_esc(row["title"])}</a>'
+        items.append(f'<li><a href="{_path(locale, prior_id)}#watch-{index+1}">{_esc(question["text"])}</a><p>{note}</p></li>')
+    heading = "上期问题追踪" if zh else "Last week’s questions"
+    scope = ("按主题对照两期选材。相关报道只能提供线索，不能据此判定问题已有答案。" if zh else
+             "Matched by topic across two editions. A related story may offer a lead without resolving the question.")
+    return (f'<section class="weekly-section weekly-follow" id="weekly-follow-up"><h2>{heading}</h2>'
+            f'<p class="weekly-section-note">{scope}</p><ol class="weekly-watch">{"".join(items)}</ol></section>')
+
+
+def _issue_links(payload, locale, previous, following):
+    zh = locale == "zh"
+    links = []
+    for item, label, rel in [(previous, "← 上一期" if zh else "← Previous", "prev"),
+                             (following, "下一期 →" if zh else "Next →", "next")]:
+        if item:
+            path = _path(locale, _edition_id(item["id"]))
+            links.append(f'<a href="{path}" rel="{rel}">{label} · {_esc(weekly_topic(item, locale))}</a>')
+    return '<nav class="weekly-neighbors">' + "".join(links) + '</nav>' if links else ""
+
+
+def _tools(payload, locale):
+    zh = locale == "zh"
+    rss = "订阅周报" if zh else "Subscribe"
+    items = _share(payload, locale) if payload else ""
+    data = _edition_id(payload["id"]) if payload else "index"
+    items += f'<a href="/weekly-{locale}.xml">{rss} RSS</a><a href="/data/weekly/{data}.json">JSON</a>'
+    if payload:
+        items += f'<a href="{_path(locale, data)}report.md">Markdown</a>'
+    return f'<div class="weekly-tools">{items}</div>'
+
+
 def _synthesis(content, sources, locale):
     c = COPY[locale]
     synthesis = _obj(content.get("synthesis"))
@@ -210,18 +300,19 @@ def _synthesis(content, sources, locale):
         title = _text(point.get("title"))
         title_html = f'<h4>{_esc(title)}</h4>' if title else ""
         support = f'<p class="weekly-insufficient" role="note">{c["insufficient"]}</p>' if point.get("support") == "insufficient" else ""
-        points.append(f'<div class="weekly-synthesis-point"><h3>{c[dimension]}</h3>{title_html}{support}<p>{_esc(_text(point.get("text"), c["missing"]))}</p>{_source_notes(point.get("evidence_ids"), sources, locale, True)}</div>')
+        points.append(f'<div class="weekly-synthesis-point" id="insight-{dimension}"><h3>{c[dimension]}</h3>{title_html}{support}<p>{_esc(_text(point.get("text"), c["missing"]))}</p>{_source_notes(point.get("evidence_ids"), sources, locale, True)}</div>')
     overall_sources = _source_notes(synthesis.get("evidence_ids"), sources, locale, True) if _evidence(synthesis.get("evidence_ids")) else ""
     return f'<section class="weekly-synthesis" id="weekly-insights" aria-labelledby="weekly-insights-title"><h2 id="weekly-insights-title">{c["synthesis"]}</h2><p class="weekly-section-note">{c["scope"]}</p><p class="weekly-synthesis-intro">{_esc(_text(synthesis.get("intro"), c["missing"]))}</p>{"".join(points)}<div class="weekly-limits"><strong>{c["limits"]}</strong><p>{_esc(_text(synthesis.get("limits"), c["uncertainty_missing"]))}</p></div>{overall_sources}</section>'
 
 
-def _event(event, sources, locale):
+def _event(event, sources, locale, anchor="", tools=""):
     c = COPY[locale]
     parts = []
     for key, label in (("what_changed", "what"), ("why_it_matters", "why"), ("uncertainty", "uncertainty")):
         fallback = c["uncertainty_missing"] if key == "uncertainty" else c["missing"]
         parts.append(f'<div class="weekly-event-{key}"><strong class="weekly-reading-label">{c[label]}</strong><p>{_esc(_text(event.get(key), fallback))}</p></div>')
-    return f'<article class="weekly-event"><h3>{_esc(_text(event.get("title"), c["untitled"]))}</h3>{"".join(parts)}{_source_notes(event.get("evidence_ids"), sources, locale)}</article>'
+    attr = f' id="{anchor}"' if anchor else ''
+    return f'<article class="weekly-event"{attr}>{tools}<h3>{_esc(_text(event.get("title"), c["untitled"]))}</h3>{"".join(parts)}{_source_notes(event.get("evidence_ids"), sources, locale)}</article>'
 
 
 def _coverage_fields(payload):
@@ -248,7 +339,7 @@ def _byline(locale):
     return f'<p class="weekly-byline">{c["by"]} <a href="/{locale}/#about">Polyemergence</a> · {c["ai"]} · <a href="/{locale}/standards/">{c["standards"]}</a></p>'
 
 
-def _selected_fields(payload, locale):
+def _selected_fields(payload, locale, events, labels):
     """Link only selected, registered fields; counts never imply momentum."""
     c = COPY[locale]
     links, seen = [], set()
@@ -275,7 +366,9 @@ def _selected_fields(payload, locale):
     if complete_counts:
         note = c["fields_note"].format(qualified=qualified, selected=len(links))
         summary = f"<p>{note}</p>"
-    return f'<section class="weekly-fields" id="weekly-fields" aria-labelledby="weekly-fields-title"><h2 id="weekly-fields-title">{c["fields"]}</h2>{summary}<div class="weekly-field-links">{"".join(links)}</div></section>'
+    archive_label = "按原刊分类查看归档" if locale == "zh" else "Archives by original field"
+    jumps = _jump_links(events, labels)
+    return f'<section class="weekly-fields" id="weekly-fields" aria-labelledby="weekly-fields-title"><h2 id="weekly-fields-title">{c["fields"]}</h2><div class="weekly-field-links">{jumps}</div><details><summary>{archive_label}</summary>{summary}<div class="weekly-archives">{"".join(links)}</div></details></section>'
 
 
 def _supplements(payload, locale, supplements):
@@ -304,11 +397,12 @@ def _supplements(payload, locale, supplements):
             f'<ul class="weekly-watch">{"".join(rows)}</ul></section>')
 
 
-def _contents(content, locale, has_fields, has_supplements):
+def _contents(content, locale, has_fields, has_supplements, tracking):
     c = COPY[locale]
-    sections = [("weekly-insights", "synthesis")]
+    sections = []
     if has_fields:
         sections.append(("weekly-fields", "fields"))
+    sections.append(("weekly-insights", "synthesis"))
     if has_supplements:
         sections.append(("weekly-supplements", "supplements"))
     if _text(_obj(content.get("lead")).get("text")):
@@ -316,7 +410,8 @@ def _contents(content, locale, has_fields, has_supplements):
     sections.extend((("weekly-main-events", "main"), ("weekly-signals", "signals")))
     if _rows(content.get("next_watch")):
         sections.append(("weekly-next-watch", "watch"))
-    sections.append(("weekly-follow-up", "follow"))
+    if tracking:
+        sections.append(("weekly-follow-up", "follow"))
     links = "".join(f'<li><a href="#{identifier}">{c[label]}</a></li>' for identifier, label in sections)
     return f'<nav class="weekly-contents" aria-label="{c["contents"]}"><h2>{c["contents"]}</h2><ol>{links}</ol></nav>'
 
@@ -334,12 +429,12 @@ def _shell(locale, title, description, body, schema, identifier=None):
     cover = SITE + weekly_cover_path(identifier, locale)
     nav = f'<nav class="weekly-nav" aria-label="{c["navigation"]}"><a href="/{locale}/#fields">{c["home"]}</a><a href="/{locale}/weekly/" aria-current="page">{c["weekly"]}</a><a href="/{locale}/archive/">{c["archive"]}</a><a href="/{locale}/#about">{c["method"]}</a><a href="/{locale}/#feedback">{c["feedback"]}</a></nav>'
     return f'''<!doctype html>
-<html lang="{c['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{_esc(title)} | {_esc(c['brand'])}</title><meta name="description" content="{_esc(description)}"><meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{SITE + _path('en', identifier)}"><link rel="alternate" hreflang="zh-Hans" href="{SITE + _path('zh', identifier)}"><link rel="alternate" hreflang="x-default" href="{SITE + _path('en', identifier)}"><link rel="alternate" type="application/rss+xml" href="/weekly-{locale}.xml"><link rel="alternate" type="application/json" href="/data/weekly/{identifier or 'index'}.json"><meta property="og:type" content="{'article' if identifier else 'website'}"><meta property="og:site_name" content="Polyemergence"><meta property="og:title" content="{_esc(title)}"><meta property="og:description" content="{_esc(description)}"><meta property="og:url" content="{canonical}"><meta property="og:locale" content="{'zh_CN' if locale == 'zh' else 'en_US'}"><meta property="og:image" content="{cover}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{_esc(title)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{_esc(title)}"><meta name="twitter:description" content="{_esc(description)}"><meta name="twitter:image" content="{cover}"><meta name="twitter:image:alt" content="{_esc(title)}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/weekly.css?v=3"><script defer src="/analytics.js?v=2c6c0abf0b6b"></script><script type="application/ld+json">{_json_ld(schema)}</script></head>
+<html lang="{c['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{_esc(title)} | {_esc(c['brand'])}</title><meta name="description" content="{_esc(description)}"><meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{SITE + _path('en', identifier)}"><link rel="alternate" hreflang="zh-Hans" href="{SITE + _path('zh', identifier)}"><link rel="alternate" hreflang="x-default" href="{SITE + _path('en', identifier)}"><link rel="alternate" type="application/rss+xml" href="/weekly-{locale}.xml"><link rel="alternate" type="application/json" href="/data/weekly/{identifier or 'index'}.json"><meta property="og:type" content="{'article' if identifier else 'website'}"><meta property="og:site_name" content="Polyemergence"><meta property="og:title" content="{_esc(title)}"><meta property="og:description" content="{_esc(description)}"><meta property="og:url" content="{canonical}"><meta property="og:locale" content="{'zh_CN' if locale == 'zh' else 'en_US'}"><meta property="og:image" content="{cover}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{_esc(title)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{_esc(title)}"><meta name="twitter:description" content="{_esc(description)}"><meta name="twitter:image" content="{cover}"><meta name="twitter:image:alt" content="{_esc(title)}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/weekly.css?v=4"><script defer src="/analytics.js?v=2c6c0abf0b6b"></script><script defer src="/share.js?v=10f1c579abfb"></script><script type="application/ld+json">{_json_ld(schema)}</script></head>
 <body class="weekly-public"><a class="weekly-skip" href="#main">{c['skip']}</a><header class="weekly-header"><a class="weekly-brand" href="/{locale}/" aria-label="{_esc(c['brand'])}"><img src="{logo}" alt="{_esc(c['brand'])}" width="420" height="70"></a>{nav}<a class="weekly-language" href="{alternate}" hreflang="{COPY[other]['lang']}" aria-label="{c['language']}">{'中' if other == 'zh' else 'EN'}</a></header>
 <main id="main" class="weekly-main">{body}</main><footer class="weekly-footer"><p>{c['publisher']}</p><p><a href="/{locale}/standards/">{c['standards']}</a> · <a href="/{locale}/corrections/">{c['corrections']}</a> · <a href="/{locale}/weekly/">{c['all']}</a></p></footer></body></html>'''
 
 
-def render_weekly_issue(payload, locale, supplements=()):
+def render_weekly_issue(payload, locale, supplements=(), *, previous=None, following=None, number=None):
     """Render a public issue without changing payload or performing any I/O."""
     locale = _locale(locale)
     payload = _obj(payload)
@@ -353,33 +448,65 @@ def render_weekly_issue(payload, locale, supplements=()):
     metadata = f'<p><strong>{c["period"]}</strong> {_esc(_period(payload, locale))} · {_esc(_text(payload.get("timezone"), c["missing"]))}</p><p><strong>{c["published"]}</strong> {_esc(_time(payload.get("published_at"), locale))}</p>'
     if modified and published and modified > published:
         metadata += f'<p><strong>{c["modified"]}</strong> {_esc(_time(payload.get("modified_at"), locale))}</p>'
-    intro = f'<nav class="weekly-breadcrumb"><a href="/{locale}/weekly/">← {c["all"]}</a></nav><header class="weekly-issue-header"><p class="weekly-eyebrow">{c["ai"]}</p><h1>{_esc(title)}</h1>{_byline(locale)}<p class="weekly-dek">{_esc(description)}</p><div class="weekly-issue-meta">{metadata}</div></header>'
-    fields = _selected_fields(payload, locale)
+    edition = f'№ {number:03d} · ' if number else ''
+    period = compact_weekly_period(payload, locale, include_year=True)
+    topic = weekly_topic(payload, locale)
+    intro = f'<nav class="weekly-breadcrumb"><a href="/{locale}/weekly/">← {c["all"]}</a>{_share(payload, locale)}</nav><header class="weekly-issue-header"><h1><span class="weekly-eyebrow">{edition}{_esc(c["issue_title"])} · {_esc(period)}</span>{_esc(topic)}</h1>{_byline(locale)}<p class="weekly-dek">{_esc(description)}</p><div class="weekly-issue-meta">{metadata}</div></header>'
+    events = event_index(content, sources)
+    labels = {item["id"]: item["label"][locale] for item in domains()}
+    # Topic labels can improve without overwriting the historical selection record.
+    for _, row, _, domain in events:
+        if domain in labels:
+            for key in _evidence(row.get("evidence_ids")):
+                if key in sources:
+                    sources[key] = {**sources[key], "domain_labels": {locale: labels[domain]}}
+    fields = _selected_fields(payload, locale, events, labels)
+    lookback = _lookback(previous, payload, locale, events)
+    follow = _obj(content.get("follow_up"))
     extra = _supplements(payload, locale, supplements)
-    body = [intro, _contents(content, locale, bool(fields), bool(extra)), _synthesis(content, sources, locale),
-            _cover(identifier, locale, weekly_topic(payload, locale)), fields, extra]
+    body = [intro, _quick_read(content, locale),
+            _contents(content, locale, bool(fields), bool(extra), lookback or follow.get("available")),
+            fields, _synthesis(content, sources, locale), extra]
     lead = _obj(content.get("lead"))
     if _text(lead.get("text")):
         body.append(f'<section class="weekly-section" id="weekly-selection"><h2>{c["lead"]}</h2><p class="weekly-lead">{_esc(lead["text"])}</p>{_source_notes(lead.get("evidence_ids"), sources, locale)}</section>')
     for key, label in (("main_events", "main"), ("early_signals", "signals")):
         rows = _rows(content.get(key))
         note = f'<p class="weekly-section-note">{c["signals_note"]}</p>' if key == "early_signals" else ""
-        items = "".join(_event(row, sources, locale) for row in rows) if rows else f'<p class="weekly-missing">{c["empty"]}</p>'
+        cards = []
+        for index, (section, row, anchor, domain) in enumerate(events, 1):
+            if section != key:
+                continue
+            back = '<a href="#weekly-fields">↑ ' + c["fields"] + '</a>' if fields else ""
+            tools = (f'<div class="weekly-story-tools"><a href="#{anchor}">{index:02d} · {_esc(labels.get(domain, c["domain"]))}</a>'
+                     f'{back}{_share(payload, locale, anchor, _text(row.get("title")))}</div>')
+            cards.append(_event(row, sources, locale, anchor, tools))
+        items = "".join(cards) if rows else f'<p class="weekly-missing">{c["empty"]}</p>'
         section_id = "weekly-main-events" if key == "main_events" else "weekly-signals"
         body.append(f'<section class="weekly-section" id="{section_id}"><h2>{c[label]}</h2>{note}{items}</section>')
     watch = _rows(content.get("next_watch"))
     if watch:
-        items = "".join(f'<li><p>{_esc(_text(row.get("text"), c["missing"]))}</p>{_source_notes(row.get("evidence_ids"), sources, locale)}</li>' for row in watch)
+        items = "".join(f'<li id="watch-{i}"><p>{_esc(_text(row.get("text"), c["missing"]))}</p>{_source_notes(row.get("evidence_ids"), sources, locale)}</li>' for i, row in enumerate(watch, 1))
         body.append(f'<section class="weekly-section" id="weekly-next-watch"><h2>{c["watch"]}</h2><ol class="weekly-watch">{items}</ol></section>')
-    follow = _obj(content.get("follow_up"))
     available = follow.get("available")
     label = c["follow_available"] if available is True else c["follow_unavailable"] if available is False else c["follow_unknown"]
     follow_items = "".join(_event(row, sources, locale) for row in _rows(follow.get("items"))) if available is True else ""
-    body.append(f'<section class="weekly-section weekly-follow" id="weekly-follow-up"><h2>{c["follow"]}</h2><p class="weekly-section-note">{label}</p><p>{_esc(_text(follow.get("note"), c["missing"]))}</p>{follow_items}</section>')
+    if lookback and not available:
+        body.append(lookback)
+    elif available:
+        body.append(f'<section class="weekly-section weekly-follow" id="weekly-follow-up"><h2>{c["follow"]}</h2>{follow_items}<p>{_esc(_text(follow.get("note")))}</p></section>')
+    elif _text(follow.get("note")):
+        body.append(f'<details class="weekly-process"><summary>{label}</summary><p>{_esc(follow["note"])}</p></details>')
+    body.append(f'<div class="weekly-end">{_cover(identifier, locale, weekly_topic(payload, locale))}{_tools(payload, locale)}</div>')
+    body.append(_issue_links(payload, locale, previous, following))
     body.extend([_coverage(payload, locale), f'<details class="weekly-process"><summary>{c["process"]}</summary><p>{c["process_note"]}</p></details>'])
     schema = {"@context": "https://schema.org", "@type": "Article", "@id": SITE + _path(locale, identifier) + "#article", "url": SITE + _path(locale, identifier), "mainEntityOfPage": SITE + _path(locale, identifier), "headline": title, "description": description, "inLanguage": c["lang"], "articleSection": c["weekly"], "author": {"@type": "Organization", "name": "Polyemergence", "url": SITE + f"/{locale}/#about", "sameAs": [SITE + f"/{locale}/standards/", SITE + f"/{locale}/#about"]}, "publisher": {"@type": "Organization", "name": "PolyEmergence", "url": SITE, "logo": {"@type": "ImageObject", "url": SITE + "/assets/logo-en.svg"}}, "image": [SITE + weekly_cover_path(identifier, locale)]}
     schema["publisher"]["@id"] = schema["author"]["@id"] = SITE + "/#organization"
     schema["isPartOf"] = {"@type": "CollectionPage", "url": SITE + _path(locale)}
+    if events:
+        schema["hasPart"] = [{"@type": "WebPageElement", "name": _text(row.get("title")),
+                              "url": SITE + _path(locale, identifier) + "#" + anchor}
+                             for _, row, anchor, _ in events]
     if published:
         schema["datePublished"] = published.isoformat()
     if modified and (not published or modified >= published):
@@ -403,18 +530,65 @@ def render_weekly_index(editions, locale):
             known[identifier] = payload
     ordered = [known[identifier] for identifier in sorted(known, reverse=True)]
     body = [f'<header class="weekly-index-header"><p class="weekly-eyebrow">{c["ai"]}</p><h1>{_esc(c["index_title"])}</h1>{_byline(locale)}<p class="weekly-dek">{c["index_dek"]}</p></header>']
+    body.append(_tools(None, locale))
     cards = []
     for index, payload in enumerate(ordered):
         content = _obj(payload.get(locale))
         identifier = _edition_id(payload["id"])
         heading = "h2" if index == 0 else "h3"
         latest = f'<p class="weekly-eyebrow">{c["latest"]}</p>' if index == 0 else ""
-        cards.append(f'<article class="weekly-edition-card{" is-latest" if index == 0 else ""}">{latest}<p class="weekly-edition-period">{_esc(_period(payload, locale))}</p><{heading}><a href="{_path(locale, identifier)}">{_esc(weekly_heading(payload, locale))}</a></{heading}><p>{_esc(_text(content.get("dek"), c["missing"]))}</p><p class="weekly-index-published">{c["published"]}: {_esc(_time(payload.get("published_at"), locale))}</p><a class="weekly-read-link" href="{_path(locale, identifier)}">{c["read"]} →</a></article>')
+        cards.append(f'<article class="weekly-edition-card{" is-latest" if index == 0 else ""}">{latest}<p class="weekly-edition-period">{_esc(_period(payload, locale))}</p><{heading}><a href="{_path(locale, identifier)}">{_esc(weekly_topic(payload, locale))}</a></{heading}><p>{_esc(_text(content.get("dek"), c["missing"]))}</p><p class="weekly-index-published">{c["published"]}: {_esc(_time(payload.get("published_at"), locale))}</p><a class="weekly-read-link" href="{_path(locale, identifier)}">{c["read"]} →</a></article>')
     if cards:
-        body.append(cards[0])
+        featured = ordered[0]
+        body.append('<div class="weekly-featured">' + cards[0] + '<a href="' + _path(locale, featured["id"]) + '">'
+                    + _cover(featured["id"], locale, weekly_topic(featured, locale)) + '</a></div>')
         history = "".join(cards[1:]) if len(cards) > 1 else f'<p class="weekly-section-note">{c["no_history"]}</p>'
         body.append(f'<section class="weekly-section"><h2>{c["history"]}</h2><div class="weekly-history">{history}</div></section>')
     else:
         body.append(f'<p class="weekly-empty">{c["no_editions"]}</p>')
     schema = {"@context": "https://schema.org", "@type": "CollectionPage", "name": c["index_title"], "description": c["index_dek"], "url": SITE + _path(locale), "inLanguage": c["lang"], "image": [SITE + weekly_cover_path(None, locale)], "mainEntity": {"@type": "ItemList", "numberOfItems": len(ordered), "itemListElement": [{"@type": "ListItem", "position": index + 1, "url": SITE + _path(locale, payload["id"]), "name": weekly_heading(payload, locale)} for index, payload in enumerate(ordered)]}}
     return _shell(locale, c["index_title"], c["index_dek"], "".join(body), schema)
+
+
+def render_weekly_markdown(payload, locale):
+    """One language only, using public text and numbered source references."""
+    locale = _locale(locale)
+    c, content = COPY[locale], payload[locale]
+    sources = _sources_index(payload)
+    numbers = {key: number for number, key in enumerate(sources, 1)}
+
+    def plain(value):
+        return re.sub(r"([\\\\\x60*_{}\[\]<>!#|])", r"\\\1", " ".join(_text(value).split()))
+
+    def refs(row):
+        return " ".join(f"[{numbers[k]}]" for k in _evidence(row.get("evidence_ids")) if k in numbers)
+
+    lines = ["# " + plain(weekly_heading(payload, locale)), SITE + _path(locale, _edition_id(payload["id"])),
+             c["ai"] + " · " + _time(payload.get("published_at"), locale), plain(content.get("dek"))]
+    synthesis = _obj(content.get("synthesis"))
+    if synthesis:
+        lines += ["## " + c["synthesis"], plain(synthesis.get("intro")) + " " + refs(synthesis)]
+        for key in ("signal", "structure", "consequence"):
+            point = _obj(synthesis.get(key))
+            lines.append("### " + plain(point.get("title")))
+            if point.get("support") == "insufficient":
+                lines.append(c["insufficient"])
+            lines.append(plain(point.get("text")) + " " + refs(point))
+        lines += [c["limits"], plain(synthesis.get("limits")) + " " + refs(synthesis)]
+    lead = _obj(content.get("lead"))
+    if lead:
+        lines += ["## " + c["lead"], plain(lead.get("text")) + " " + refs(lead)]
+    for key, label in (("main_events", "main"), ("early_signals", "signals")):
+        lines.append("## " + c[label])
+        for event in _rows(content.get(key)):
+            lines.append("### " + plain(event.get("title")) + " " + refs(event))
+            for field, tag in (("what_changed", "what"), ("why_it_matters", "why"), ("uncertainty", "uncertainty")):
+                lines.append(f'**{c[tag]}** · {plain(event.get(field))}')
+    lines.append("## " + c["watch"])
+    lines.extend("- " + plain(row.get("text")) + " " + refs(row) for row in _rows(content.get("next_watch")))
+    lines.append("## " + c["sources"])
+    for k, source in sources.items():
+        link = normalize_source_url(source.get("url"))
+        lines.append(f'{numbers[k]}. {plain(source.get("source"))} · {plain(_obj(source.get(locale)).get("title"))} '
+                     + (f'<{escape(link)}>' if link else c["unsafe_original"]))
+    return "\n\n".join(lines + [c["process_note"]]) + "\n"

@@ -58,7 +58,7 @@ class WeeklyPublicTests(unittest.TestCase):
             self.assertIn('hreflang="zh-Hans"', page)
             self.assertIn('hreflang="x-default"', page)
             self.assertIn(f'<meta name="description" content="{payload[locale]["dek"]}">', page)
-            self.assertIn('<link rel="stylesheet" href="/weekly.css?v=3">', page)
+            self.assertIn('<link rel="stylesheet" href="/weekly.css?v=4">', page)
 
     def test_locales_are_independent_and_reuse_existing_branding_and_navigation(self):
         payload = fixture()
@@ -142,7 +142,7 @@ class WeeklyPublicTests(unittest.TestCase):
         reader = Elements()
         reader.feed(page)
         self.assertFalse(any(any(key.startswith("on") for key in attrs) for _, attrs in reader.elements))
-        self.assertTrue(all(attrs.get("type") == "application/ld+json" or attrs.get("src") == "/analytics.js?v=2c6c0abf0b6b" for tag, attrs in reader.elements if tag == "script"))
+        self.assertTrue(all(attrs.get("type") == "application/ld+json" or attrs.get("src") in {"/analytics.js?v=2c6c0abf0b6b", "/share.js?v=10f1c579abfb"} for tag, attrs in reader.elements if tag == "script"))
 
     def test_private_credentialed_or_non_http_links_are_not_rendered_or_cited(self):
         for unsafe in ("javascript:alert(1)", "data:text/html,x", "file:///tmp/private", "https://user:secret@example.org/x", "http://127.0.0.1/x", "https://[::1]/x", "http://169.254.169.254/x", "http://10.0.0.1/x", "http://localhost/x"):
@@ -190,7 +190,7 @@ class WeeklyPublicTests(unittest.TestCase):
         reader.feed(page)
         self.assertEqual(sum(tag == "h1" for tag, _ in reader.elements), 1)
         self.assertEqual([attrs.get("src") for tag, attrs in reader.elements if tag == "img"], ["/assets/logo-en-reverse.svg", "/assets/weekly/2026-11-09-en.png"])
-        self.assertEqual([attrs.get("href") for tag, attrs in reader.elements if tag == "link" and attrs.get("rel") == "stylesheet"], ["/weekly.css?v=3"])
+        self.assertEqual([attrs.get("href") for tag, attrs in reader.elements if tag == "link" and attrs.get("rel") == "stylesheet"], ["/weekly.css?v=4"])
         self.assertFalse(any(tag in {"iframe", "form", "video", "audio", "style"} for tag, _ in reader.elements))
         scripts = [attrs for tag, attrs in reader.elements if tag == "script"]
         local_analytics = [attrs for attrs in scripts if attrs.get("src") == "/analytics.js?v=2c6c0abf0b6b"]
@@ -234,7 +234,8 @@ class WeeklyPublicTests(unittest.TestCase):
             scripts = [attrs for tag, attrs in reader.elements if tag == "script"]
             self.assertEqual(sum(attrs.get("src") == "/analytics.js?v=2c6c0abf0b6b" and "defer" in attrs for attrs in scripts), 1)
             self.assertEqual(sum(attrs.get("type") == "application/ld+json" for attrs in scripts), 1)
-            self.assertEqual(len(scripts), 2)
+            self.assertEqual(len(scripts), 3)
+            self.assertEqual(sum(x.get("src") == "/share.js?v=10f1c579abfb" for x in scripts), 1)
 
     def test_empty_index_has_no_fabricated_issue_and_collection_schema_is_zero(self):
         page = render_weekly_index([], "en")
@@ -375,8 +376,8 @@ class WeeklyPublicTests(unittest.TestCase):
         self.assertLess(page.index('id="weekly-fields"'), page.index('id="weekly-main-events"'))
         self.assertLess(page.index('class="weekly-contents"'), page.index('id="weekly-insights"'))
         self.assertLess(page.index('id="weekly-insights"'), page.index('class="weekly-cover"'))
-        self.assertLess(page.index('id="weekly-insights"'), page.index('id="weekly-fields"'))
-        self.assertLess(page.index('class="weekly-cover"'), page.index('id="weekly-fields"'))
+        self.assertLess(page.index('id="weekly-fields"'), page.index('id="weekly-insights"'))
+        self.assertLess(page.index('id="weekly-main-events"'), page.index('class="weekly-cover"'))
         contents = re.search(r'<nav class="weekly-contents".*?</nav>', page)[0]
         for target in re.findall(r'href="#([^"]+)"', contents):
             self.assertIn(f'id="{target}"', page)
@@ -403,6 +404,32 @@ class WeeklyPublicTests(unittest.TestCase):
             self.assertNotIn("weekly-supplements", page)
             for domain in REGISTERED_DOMAINS:
                 self.assertIn(f'href="/{locale}/archive/fields/{domain}/"', page)
+
+    def test_story_sharing_and_field_links_target_unique_rendered_events(self):
+        value = fixture()
+        value["sources"][0]["en"]["title"] = "MIT to install a quantum computer"
+        page = render_weekly_issue(value, "zh")
+        self.assertIn('href="#event-one" aria-label="量子技术 01"', page)
+        self.assertIn('href="#event-one-2" aria-label="量子技术 02"', page)
+        self.assertIn('data-share-url="https://polyemergence.com/zh/weekly/2026-11-09/#event-one"', page)
+        self.assertEqual(len(schema(page)["hasPart"]), 2)
+        self.assertIn('href="/zh/weekly/2026-11-09/report.md"', page)
+        for anchor in re.findall(r'href="#([^"]+)"', page):
+            self.assertEqual(page.count(f' id="{anchor}"'), 1)
+
+    def test_previous_questions_are_linked_only_to_an_adjacent_week_and_matched_subject(self):
+        previous = fixture("2026-11-02")
+        previous["en"]["next_watch"][0]["text"] = "Can embodied AI transfer skills?"
+        value = fixture()
+        value["en"]["main_events"][0]["title"] = "Embodied AI on a robot arm"
+        page = render_weekly_issue(value, "en", previous=previous)
+        self.assertIn('href="/en/weekly/2026-11-02/#watch-1"', page)
+        self.assertIn('Related coverage · <a href="#event-one">', page)
+        self.assertIn('rel="prev"', page)
+        self.assertNotIn('href="#weekly-follow-up"', render_weekly_issue(value, "en"))
+        self.assertNotIn('href="#weekly-follow-up"', render_weekly_issue(value, "en", previous=fixture("2026-10-26")))
+        value["en"]["main_events"][0]["title"] = "AI on a chip"
+        self.assertIn("No match in this selection", render_weekly_issue(value, "en", previous=previous))
 
     def test_supplements_have_local_archive_links_and_leave_original_counts_intact(self):
         payload = fixture()
