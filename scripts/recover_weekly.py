@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
 
@@ -232,10 +233,36 @@ def run_recovery(*, environ=None, now=None, root=ROOT, client_factory=GitHubClie
             'run_url': run_url}
 
 
+def verify_delivery(week, fetch=None):
+    """A committed edition must also be discoverable on the public site."""
+    if fetch is None:
+        from verify_freshness import read as fetch
+    try:
+        manifest = json.loads(fetch('/data/weekly/index.json'))
+        if manifest.get('latest') != week:
+            raise RecoveryError('weekly_public_index_out_of_date')
+        for locale in ('en', 'zh'):
+            path = f'/{locale}/weekly/{week}/'
+            url = 'https://polyemergence.com' + path
+            if f'href="{path}"' not in fetch(f'/{locale}/weekly/'):
+                raise RecoveryError('weekly_public_directory_missing_issue')
+            markup = fetch(path)
+            if f'rel="canonical" href="{url}"' not in markup or 'id="weekly-main-events"' not in markup:
+                raise RecoveryError('weekly_public_issue_missing')
+            feed = ET.fromstring(fetch(f'/weekly-{locale}.xml'))
+            if feed.findtext('channel/item/link') != url:
+                raise RecoveryError('weekly_public_rss_out_of_date')
+    except (ValueError, OSError, ET.ParseError, AttributeError):
+        raise RecoveryError('weekly_public_delivery_check_failed') from None
+
+
 def main():
     try:
         result = run_recovery()
+        if result['reason'] == 'already_published':
+            verify_delivery(result['week_start'])
     except RecoveryError as error:
+        print(f'::error::Weekly check failed: {error}')
         print(json.dumps({'status': 'failed', 'error': str(error)}))
         return 1
     print(json.dumps(result))

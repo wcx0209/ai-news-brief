@@ -79,3 +79,28 @@ The website remains on Cloudflare Pages and uses the existing Git deployment
 chain. Archive and field navigation regenerate from public static JSON; they
 never run a local collector or model. Local work is limited to code editing and
 offline fixture tests. The cloud entrypoint rejects execution outside Actions.
+
+## Recovery and reading links
+
+The first draft can use one revision for a malformed synthesis, an invalid
+headline or a mismatched event plan. The replacement must pass validation
+and a fresh audit. A failed replacement stops publication.
+
+Tuesday and Wednesday recovery checks distinguish an empty provider failure
+from saved text or a prepared release. Only empty transient failures qualify
+for a new generation. If a draft still needs attention, the check fails in
+Actions. For a committed issue the check also verifies the production index,
+both directories, both canonical issue pages and the first items in both feeds.
+A delivery error never triggers more model calls.
+
+For a saved first draft, use the repair workflow with the failed publication
+run ID and the exact issue Monday. A preceding empty 5xx attempt is allowed.
+If the single revision fails JSON parsing or title length validation, the
+final audit path requires checked-in bilingual copy, pinned source run IDs
+and the original evidence packet. Publish only the resulting checked artifact.
+
+Each dated page links to its own language's report.md and to the shared
+public JSON. Field jumps use story subjects, while the archived selection
+table retains the original issue counts. Consecutive editions link prior
+questions to related reporting by topic. These links do not establish that
+a prediction was confirmed. No model call is needed for navigation.

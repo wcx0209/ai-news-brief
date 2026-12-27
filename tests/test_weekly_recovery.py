@@ -230,7 +230,23 @@ class GitHubBoundaryTests(unittest.TestCase):
                 self.assertEqual(recovery.main(), 1)
                 self.assertIn('::error::', message.call_args.args[0])
             result['reason'] = 'already_published'
-            self.assertEqual(recovery.main(), 0)
+            with patch.object(recovery, 'verify_delivery') as verify:
+                self.assertEqual(recovery.main(), 0)
+                verify.assert_called_once_with(result['week_start'])
+
+    def test_delivery_requires_latest_index_both_pages_and_both_rss_feeds(self):
+        week = '2026-11-16'
+        files = {'/data/weekly/index.json': json.dumps({'latest': week})}
+        for locale in ('en', 'zh'):
+            path = f'/{locale}/weekly/{week}/'
+            url = 'https://polyemergence.com' + path
+            files[f'/{locale}/weekly/'] = f'<a href="{path}">Read</a>'
+            files[path] = f'<link rel="canonical" href="{url}"><section id="weekly-main-events">'
+            files[f'/weekly-{locale}.xml'] = f'<rss><channel><item><link>{url}</link></item></channel></rss>'
+        recovery.verify_delivery(week, files.__getitem__)
+        for key in files:
+            with self.subTest(key=key), self.assertRaises(recovery.RecoveryError):
+                recovery.verify_delivery(week, {**files, key: files[key].replace(week, '2026-11-09')}.__getitem__)
 
     def test_provider_exception_text_is_not_exposed(self):
         client = recovery.GitHubClient(CLOUD, self.root, Mock(side_effect=RuntimeError('secret-token')))
