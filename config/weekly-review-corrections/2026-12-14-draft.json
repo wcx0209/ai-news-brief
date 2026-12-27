@@ -1,0 +1,468 @@
+{
+  "zh": {
+    "title": "AI 提交数百页数学证明，机器人模型迎来跨设备测试",
+    "dek": "一篇 896 页的论文和一个可申请试用的机器人模型，都把同一个问题留给了外部团队。哪些结果经得起独立检验？",
+    "lead": {
+      "text": "谷歌公布了 AI 参与数学研究的案例，爱范儿报道了 OpenAI 的证明主张。另一边，擎羽科技向开发者开放机器人模型接口。三则消息的共同看点是，外部团队拿到了什么，又有哪些关键问题需要自己验证。",
+      "evidence_ids": [
+        "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+        "f9b84079-7e35-46df-9169-5521618927d0",
+        "56f265f8-2938-42e3-bca5-cd04b1592821"
+      ]
+    },
+    "synthesis": {
+      "intro": "数学家可以逐步检查一份证明。机器人换了夹爪，同一个动作还能做成吗？本周的两组消息，让我们看到复核工作有多不同。",
+      "limits": "报道中的证明主张仍需外部审查。机器人测试来自团队披露，这组材料不足以判断不同设备上的长期表现。",
+      "signal": {
+        "text": "谷歌列举了 AI 参与数论、组合数学等研究的案例。爱范儿则报道，OpenAI 声称证明了有理数域上椭圆曲线的 BSD 秩猜想。读这两则消息，第一步都是看清团队声称解决了哪个问题、适用于哪些情形。论文篇幅本身无法回答这些问题。",
+        "evidence_ids": [
+          "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+          "f9b84079-7e35-46df-9169-5521618927d0"
+        ],
+        "title": "数学成果要看清证明的范围",
+        "support": "selection_based"
+      },
+      "structure": {
+        "text": "爱范儿提到一篇长达 896 页的论文，数学同行可以检查推理步骤。量子位报道的擎羽模型提供了另一种入口，开发者获批后可调用接口。对他们来说，关键是换一台机械臂后，哪些动作能沿用，哪些仍要工程师适配。",
+        "evidence_ids": [
+          "f9b84079-7e35-46df-9169-5521618927d0",
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ],
+        "title": "论文和模型接口让外界检查不同的东西",
+        "support": "selection_based"
+      },
+      "consequence": {
+        "text": "如果数学团队想在这份证明上继续研究，就要先确认自己依赖的步骤能否成立。机器人团队也有类似的取舍。即使不用重新训练模型，也可能需要适配控制接口。对评估是否采用模型的工程师来说，适配工时和换设备后的成功率都值得记录。",
+        "evidence_ids": [
+          "f9b84079-7e35-46df-9169-5521618927d0",
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ],
+        "title": "谁来承担复核和适配的成本？",
+        "support": "selection_based"
+      },
+      "evidence_ids": [
+        "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+        "f9b84079-7e35-46df-9169-5521618927d0",
+        "56f265f8-2938-42e3-bca5-cd04b1592821"
+      ]
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-681ba0e68444c93e",
+        "evidence_ids": [
+          "f9a43de1-c46d-4046-86d3-0823c8667a8d"
+        ],
+        "title": "《麻省理工科技评论》用十张图回看 AI 的一年",
+        "what_changed": "这份年度回顾把数学研究中的 AI 进展与网络攻击中的 AI 滥用放在一起讨论。",
+        "why_it_matters": "同一种技术可以给研究团队和安全团队带来截然不同的工作。",
+        "uncertainty": "年度选材无法衡量两类影响的相对大小。"
+      },
+      {
+        "event_id": "weekly-897a787e32d19ee5",
+        "evidence_ids": [
+          "c7237c3a-641c-4fd9-bdfd-788a93f8bb42"
+        ],
+        "title": "谷歌披露 AI 参与数学研究的进展",
+        "what_changed": "谷歌研究院报告了 AI 参与数论、博弈论和组合数学等领域的研究案例。",
+        "why_it_matters": "这些案例为比较 AI 在不同数学问题中承担的工作提供了材料。",
+        "uncertainty": "每项结果的适用范围和同行复核情况需要分别判断。"
+      },
+      {
+        "event_id": "weekly-58a91682a640e354",
+        "evidence_ids": [
+          "f9b84079-7e35-46df-9169-5521618927d0"
+        ],
+        "title": "据报道，OpenAI 声称证明了 BSD 秩猜想",
+        "what_changed": "据爱范儿报道，Sam Altman 公布了一篇 896 页的论文，称其证明了有理数域上所有椭圆曲线的 BSD 秩猜想。",
+        "why_it_matters": "这里讨论的是猜想中关于秩的命题，读者需要留意结论的范围。",
+        "uncertainty": "现有报道不足以确认数学界是否已独立核实证明。"
+      },
+      {
+        "event_id": "weekly-ef78e48e8a7abbf9",
+        "evidence_ids": [
+          "a1ff26a5-7559-4075-a3c8-3ad8ebef3426"
+        ],
+        "title": "剑桥与莫纳什大学在《Nature》发文阐述金属3D打印微观结构编程",
+        "what_changed": "剑桥大学与莫纳什大学学者在《Nature》发表文章，探讨在金属粉末床熔融3D打印中通过调控热历史实现零件内部逐点微观与介观结构编程的技术路线。",
+        "why_it_matters": "这为在同一金属构件中定制差异化力学性能、无需更换合金或拼接材料提供了前沿工艺参考。",
+        "uncertainty": "该点对点结构调控技术在大规模工业级复杂构件生产中的良率与经济性尚未完全明确。"
+      },
+      {
+        "event_id": "weekly-bb1012a2637ef0ec",
+        "evidence_ids": [
+          "b935d1d0-d9b2-481e-9cee-71638cbced35"
+        ],
+        "title": "谷歌研究院回顾科研智能体和量子计算进展",
+        "what_changed": "谷歌研究院在年度回顾中介绍了 Co-Scientist 等科研工具，以及在麻省理工学院部署商用量子计算机的计划。",
+        "why_it_matters": "研究人员将有机会观察这些工具如何进入实验室。",
+        "uncertainty": "部署计划本身无法说明实际使用率。"
+      },
+      {
+        "event_id": "weekly-7c2ce6299336818a",
+        "evidence_ids": [
+          "31ecbed4-7d8e-4c0f-a0e1-cf365dfd6447"
+        ],
+        "title": "三家平台披露虚假招募行动",
+        "what_changed": "据 Anthropic 通报，Anthropic、OpenAI 和 Meta 分别在各自服务中发现并干预了诱骗外国人支持俄罗斯对乌战争的活动。",
+        "why_it_matters": "三方公开案例可能帮助其他平台识别类似活动。",
+        "uncertainty": "材料不足以判断整个网络是否停止活动。"
+      },
+      {
+        "event_id": "weekly-00d8640a1740a8e2",
+        "evidence_ids": [
+          "c7e1d184-f233-446f-b31b-2a07904c992c"
+        ],
+        "title": "谷歌回顾 2026 年的模型与机器人研发",
+        "what_changed": "谷歌在年度回顾中介绍了 Gemini、Gemma 和机器人领域的工作。",
+        "why_it_matters": "案例选择反映了谷歌希望突出哪些研发方向。",
+        "uncertainty": "仅凭一家公司的年度回顾，很难比较各家产品的实际使用情况。"
+      },
+      {
+        "event_id": "weekly-70ea17f397002016",
+        "evidence_ids": [
+          "c682fb01-38ec-4951-bafe-024ca08fdcc4"
+        ],
+        "title": "爱范儿报道 ChatGPT 的 Mac 操作功能和苹果智能更新",
+        "what_changed": "爱范儿报道，OpenAI 推出 Skydive，支持用语音指示 ChatGPT 操作 Mac，苹果也随 iOS 27.3 在中国内地推出首批苹果智能功能。",
+        "why_it_matters": "两则消息都涉及用户如何在日常设备上调用 AI。",
+        "uncertainty": "报道不足以判断复杂操作的成功率。"
+      },
+      {
+        "event_id": "weekly-c82bdca7b3871d80",
+        "evidence_ids": [
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ],
+        "title": "擎羽科技开放机器人模型试用申请",
+        "what_changed": "据量子位报道，擎羽科技向获批开发者和产业伙伴免费提供 Fi-1-Preview 接口。团队称，适配控制接口后，同一模型能在不同机械臂上执行已有技能。",
+        "why_it_matters": "若能复现，换设备时可能减少重新采集演示数据的工作。",
+        "uncertainty": "不同设备的适配工时和长期成功率仍待比较。"
+      },
+      {
+        "event_id": "weekly-58a1447800effeb6",
+        "evidence_ids": [
+          "85dd1167-2ff9-4ca7-8e52-5220f4519a81"
+        ],
+        "title": "患者死亡后，Cabaletta 暂停部分自身免疫疾病试验",
+        "what_changed": "据 BioSpace 报道，一名患者死亡后，Cabaletta Bio 主动暂停了 rese-cel 的一组 1/2 期自身免疫疾病试验。",
+        "why_it_matters": "暂停使试验安全评估成为后续关注重点。",
+        "uncertainty": "现有材料不足以判定死亡与治疗之间的因果关系。"
+      },
+      {
+        "event_id": "weekly-173dcb494f6994ec",
+        "evidence_ids": [
+          "df9f9dcf-efbd-49ba-9151-9328d816283a"
+        ],
+        "title": "麻省理工学院报告罕见神经发育障碍的临床前研究",
+        "what_changed": "麻省理工学院报告称，针对菲兰-麦克德米德综合征的基因疗法在临床前研究中显示出神经功能等指标改善。",
+        "why_it_matters": "这些指标为后续研究提供了观察方向。",
+        "uncertainty": "临床前结果无法确定人体安全性或疗效。"
+      }
+    ],
+    "early_signals": [
+      {
+        "event_id": "weekly-1c6c6c9231d4ff63",
+        "evidence_ids": [
+          "d9fb7277-eb7b-40dc-b28c-1b95042e75d3"
+        ],
+        "title": "星舰第 16 次试飞瞄准两级回收",
+        "what_changed": "据 Spaceflight Now 报道，SpaceX 计划在第 16 次试飞中尝试捕获两级火箭。",
+        "why_it_matters": "这项测试关系到两级重复使用的可行性。",
+        "uncertainty": "计划无法说明实际回收结果。"
+      },
+      {
+        "event_id": "weekly-964bb100177b66d4",
+        "evidence_ids": [
+          "ba30fd5c-aa54-4d7c-9e23-fc05940ad026"
+        ],
+        "title": "印度洋、大堡礁及珊瑚三角区面临白化风险",
+        "what_changed": "据 Carbon Brief 报道，研究团队预测，2026 年 12 月至 2027 年 5 月，印度洋、大堡礁及珊瑚三角区约 77% 的珊瑚礁面临严重白化风险。",
+        "why_it_matters": "这项区域预测提示了海温监测的重点。",
+        "uncertainty": "实际白化范围仍需观测确认。"
+      },
+      {
+        "event_id": "weekly-055afba1990087e9",
+        "evidence_ids": [
+          "24d33d22-1580-41dc-8c83-3b51ffae8c55"
+        ],
+        "title": "欣旺达披露失去对动力电池子公司的控制权",
+        "what_changed": "据钛媒体报道，理想汽车与小米旗下公司入股后，欣旺达披露不再控制欣旺达动力，后者不再纳入合并财务报表。",
+        "why_it_matters": "读者比较财报时需要考虑合并范围变化。",
+        "uncertainty": "这些变化本身不能证明车企掌握控制权或电池业务盈利改善。"
+      },
+      {
+        "event_id": "weekly-b0f5d75dd666de34",
+        "evidence_ids": [
+          "07c0d050-2238-44ad-979c-018e9cf2d902"
+        ],
+        "title": "研究展示氮化钛表面处理提升低纯度氢气储氢合金吸收效率",
+        "what_changed": "研究人员开发了一种快速表面氮化技术，在钛铁基合金表面生成原位保护涂层，以抵御二氧化碳等杂质引起的化学中毒。",
+        "why_it_matters": "该工艺有望缓解低纯度氢气流对储氢材料表面造成的退化问题，提升实际储氢系统性能。",
+        "uncertainty": "该表面改性技术在大规模工业循环使用中的长期稳定性和经济性尚待进一步验证。"
+      },
+      {
+        "event_id": "weekly-b5c481cd2149abdd",
+        "evidence_ids": [
+          "6ea7b4a0-655a-4640-9249-f325e1c5fac3"
+        ],
+        "title": "Concerto Biosciences使用微型芯片技术绘制微生物群落交互图",
+        "what_changed": "据麻省理工学院报道，校友创立的 Concerto Biosciences 用 kChip 收集微生物群落的相互作用数据，探索如何预测群落表现。",
+        "why_it_matters": "该技术为理解复杂微生物群落的协同行为及开发医疗与农业微生物产品提供了高通量筛选手段。",
+        "uncertainty": "基于微孔芯片实验室数据训练的模型在开放自然或人体环境中的实际预测准确度仍需更多验证。"
+      }
+    ],
+    "next_watch": [
+      {
+        "text": "数学同行对谷歌和 OpenAI 披露的结果有哪些复核意见？",
+        "evidence_ids": [
+          "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+          "f9b84079-7e35-46df-9169-5521618927d0"
+        ]
+      },
+      {
+        "text": "获批开发者能否在新机械臂上复现擎羽报告的表现？",
+        "evidence_ids": [
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ]
+      },
+      {
+        "text": "欣旺达动力后续披露的独立利润率有何变化？",
+        "evidence_ids": [
+          "24d33d22-1580-41dc-8c83-3b51ffae8c55"
+        ]
+      }
+    ]
+  },
+  "en": {
+    "title": "AI proof claims face scrutiny as a robot model takes on new hardware",
+    "dek": "An 896-page paper and a robot model available by application pose a question for outside teams. Which results can they independently check?",
+    "lead": {
+      "text": "Google described AI contributions to mathematical research, iFanr reported a proof claim from OpenAI, and FEAGINE offered developers access to a robot model. What can outside teams inspect in each case, and what remains to be checked?",
+      "evidence_ids": [
+        "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+        "f9b84079-7e35-46df-9169-5521618927d0",
+        "56f265f8-2938-42e3-bca5-cd04b1592821"
+      ]
+    },
+    "synthesis": {
+      "intro": "A mathematician can inspect a proof step by step. Can a robot repeat a task with a different gripper? This week’s reports show how different those checks can be.",
+      "limits": "The proof claims still need outside scrutiny. The robotics results come from the team, and this selection cannot establish long-term performance across devices.",
+      "signal": {
+        "text": "Google described AI contributions to number theory and combinatorics. According to iFanr, OpenAI claims a proof of the BSD rank conjecture for elliptic curves over the rationals. For both reports, the first question is which statement the authors claim to have proved and under what conditions. The length of a paper cannot settle that.",
+        "evidence_ids": [
+          "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+          "f9b84079-7e35-46df-9169-5521618927d0"
+        ],
+        "title": "What exactly is the proof claim?",
+        "support": "selection_based"
+      },
+      "structure": {
+        "text": "iFanr reports an 896-page paper whose reasoning other mathematicians can examine. QbitAI describes a different form of access. Approved developers can call FEAGINE’s model through an API. They can ask which tasks carry over to another arm and how much integration work remains.",
+        "evidence_ids": [
+          "f9b84079-7e35-46df-9169-5521618927d0",
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ],
+        "title": "A paper and an API allow different checks",
+        "support": "selection_based"
+      },
+      "consequence": {
+        "text": "Researchers building on the reported proof would need to check the steps their work depends on. A robotics team faces a related decision. Even if it can reuse model weights, it may still need to adapt a control interface. Integration time and success rates on new hardware would help engineers judge whether adoption pays off.",
+        "evidence_ids": [
+          "f9b84079-7e35-46df-9169-5521618927d0",
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ],
+        "title": "Who does the checking and integration?",
+        "support": "selection_based"
+      },
+      "evidence_ids": [
+        "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+        "f9b84079-7e35-46df-9169-5521618927d0",
+        "56f265f8-2938-42e3-bca5-cd04b1592821"
+      ]
+    },
+    "main_events": [
+      {
+        "event_id": "weekly-681ba0e68444c93e",
+        "evidence_ids": [
+          "f9a43de1-c46d-4046-86d3-0823c8667a8d"
+        ],
+        "title": "MIT Technology Review looks back at AI in ten charts",
+        "what_changed": "MIT Technology Review discussed AI’s role in mathematics alongside its misuse in cyberattacks.",
+        "why_it_matters": "The contrast highlights different pressures on research and security teams.",
+        "uncertainty": "The selection does not measure the relative scale of the two effects."
+      },
+      {
+        "event_id": "weekly-897a787e32d19ee5",
+        "evidence_ids": [
+          "c7237c3a-641c-4fd9-bdfd-788a93f8bb42"
+        ],
+        "title": "Google describes AI contributions to mathematical research",
+        "what_changed": "Google Research reported examples of AI contributions to number theory, game theory and combinatorics.",
+        "why_it_matters": "The examples allow a comparison of the roles AI played in different problems.",
+        "uncertainty": "The scope and review status of each result need separate assessment."
+      },
+      {
+        "event_id": "weekly-58a91682a640e354",
+        "evidence_ids": [
+          "f9b84079-7e35-46df-9169-5521618927d0"
+        ],
+        "title": "OpenAI claims a proof of the BSD rank conjecture, iFanr reports",
+        "what_changed": "According to iFanr, Sam Altman announced an 896-page paper claiming a proof of the BSD rank conjecture for all elliptic curves over the rationals.",
+        "why_it_matters": "The claim concerns the rank statement. That scope matters when interpreting the announcement.",
+        "uncertainty": "The report does not establish independent validation by mathematicians."
+      },
+      {
+        "event_id": "weekly-ef78e48e8a7abbf9",
+        "evidence_ids": [
+          "a1ff26a5-7559-4075-a3c8-3ad8ebef3426"
+        ],
+        "title": "Cambridge and Monash Researchers Publish in Nature on Metal 3D Printing Microstructure Programming",
+        "what_changed": "Researchers from Cambridge and Monash published an article in Nature discussing technical routes for point-by-point micro- and mesostructure programming inside parts through thermal history control in metal powder bed fusion 3D printing.",
+        "why_it_matters": "This provides a cutting-edge process reference for customizing differential mechanical properties within a single metal component without changing alloy grades or splicing materials.",
+        "uncertainty": "The yield and economic feasibility of this point-by-point structural control technology in large-scale industrial complex component production are not yet fully clear."
+      },
+      {
+        "event_id": "weekly-bb1012a2637ef0ec",
+        "evidence_ids": [
+          "b935d1d0-d9b2-481e-9cee-71638cbced35"
+        ],
+        "title": "Google Research reviews scientific agents and quantum computing",
+        "what_changed": "Google Research highlighted tools including Co-Scientist and plans to site a commercial quantum computer at MIT.",
+        "why_it_matters": "The plans offer a way to track how research tools reach laboratories.",
+        "uncertainty": "Deployment plans alone do not establish actual usage."
+      },
+      {
+        "event_id": "weekly-7c2ce6299336818a",
+        "evidence_ids": [
+          "31ecbed4-7d8e-4c0f-a0e1-cf365dfd6447"
+        ],
+        "title": "Three platforms disclose deceptive recruitment activity",
+        "what_changed": "Anthropic reported that it, OpenAI and Meta each detected and disrupted activity on their services to deceptively recruit foreign nationals to support Russia’s war against Ukraine.",
+        "why_it_matters": "The disclosure could help other platforms recognize similar activity.",
+        "uncertainty": "The disclosure does not establish that the whole network has ceased operating."
+      },
+      {
+        "event_id": "weekly-00d8640a1740a8e2",
+        "evidence_ids": [
+          "c7e1d184-f233-446f-b31b-2a07904c992c"
+        ],
+        "title": "Google reviews its 2026 models and robotics work",
+        "what_changed": "Google’s annual review highlights Gemini, Gemma and robotics.",
+        "why_it_matters": "Its choice of examples shows which work Google wants to emphasize.",
+        "uncertainty": "A company retrospective provides little basis for comparing adoption across vendors."
+      },
+      {
+        "event_id": "weekly-70ea17f397002016",
+        "evidence_ids": [
+          "c682fb01-38ec-4951-bafe-024ca08fdcc4"
+        ],
+        "title": "iFanr reports Mac controls for ChatGPT and an Apple Intelligence rollout",
+        "what_changed": "iFanr reported that Skydive lets users direct ChatGPT by voice to operate a Mac and that Apple began rolling out Apple Intelligence in mainland China with iOS 27.3.",
+        "why_it_matters": "Both updates concern how people access AI on everyday devices.",
+        "uncertainty": "The report does not establish success rates for complex actions."
+      },
+      {
+        "event_id": "weekly-c82bdca7b3871d80",
+        "evidence_ids": [
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ],
+        "title": "FEAGINE opens applications for embodied AI model access",
+        "what_changed": "QbitAI reports that approved developers and partners can access FEAGINE’s Fi-1-Preview API for free. The team says the same model can perform familiar tasks on new arms after control interface adaptation.",
+        "why_it_matters": "If replicated, this could reduce the need to collect new demonstrations when switching hardware.",
+        "uncertainty": "Integration time and sustained success rates across devices remain open questions."
+      },
+      {
+        "event_id": "weekly-58a1447800effeb6",
+        "evidence_ids": [
+          "85dd1167-2ff9-4ca7-8e52-5220f4519a81"
+        ],
+        "title": "Cabaletta pauses autoimmune trials after a patient death",
+        "what_changed": "BioSpace reports that Cabaletta Bio voluntarily paused a set of Phase 1/2 autoimmune trials of rese-cel after a patient death.",
+        "why_it_matters": "The pause places the safety review at the center of further follow-up.",
+        "uncertainty": "The available material does not establish whether treatment caused the death."
+      },
+      {
+        "event_id": "weekly-173dcb494f6994ec",
+        "evidence_ids": [
+          "df9f9dcf-efbd-49ba-9151-9328d816283a"
+        ],
+        "title": "MIT reports preclinical research on a rare neurodevelopmental disorder",
+        "what_changed": "MIT reported improvements in measures including neural function in preclinical studies of a gene therapy for Phelan-McDermid syndrome.",
+        "why_it_matters": "The measures suggest endpoints for further study.",
+        "uncertainty": "Preclinical results cannot establish safety or efficacy in people."
+      }
+    ],
+    "early_signals": [
+      {
+        "event_id": "weekly-1c6c6c9231d4ff63",
+        "evidence_ids": [
+          "d9fb7277-eb7b-40dc-b28c-1b95042e75d3"
+        ],
+        "title": "Starship Flight 16 targets recovery of both stages",
+        "what_changed": "Spaceflight Now reported plans for SpaceX to attempt to catch both stages during Starship Flight 16.",
+        "why_it_matters": "The test bears on the feasibility of reusing both stages.",
+        "uncertainty": "The plan does not establish the outcome of the recovery attempt."
+      },
+      {
+        "event_id": "weekly-964bb100177b66d4",
+        "evidence_ids": [
+          "ba30fd5c-aa54-4d7c-9e23-fc05940ad026"
+        ],
+        "title": "Forecast warns of bleaching risk across three reef regions",
+        "what_changed": "Carbon Brief reports a forecast of severe bleaching risk for 77% of reefs across the Indian Ocean, Great Barrier Reef and Coral Triangle between December 2026 and May 2027.",
+        "why_it_matters": "The regional forecast highlights areas for temperature monitoring.",
+        "uncertainty": "Actual bleaching extent needs observational confirmation."
+      },
+      {
+        "event_id": "weekly-055afba1990087e9",
+        "evidence_ids": [
+          "24d33d22-1580-41dc-8c83-3b51ffae8c55"
+        ],
+        "title": "Sunwoda discloses loss of control over battery subsidiary",
+        "what_changed": "TMTPost reported investments by Li Auto and a Xiaomi subsidiary and Sunwoda’s disclosure that it no longer controls or consolidates its power battery unit.",
+        "why_it_matters": "Readers comparing financial reports need to account for the change in consolidation.",
+        "uncertainty": "These changes alone do not establish automaker control or improved battery margins."
+      },
+      {
+        "event_id": "weekly-b0f5d75dd666de34",
+        "evidence_ids": [
+          "07c0d050-2238-44ad-979c-018e9cf2d902"
+        ],
+        "title": "Research Shows Titanium Nitride Surface Treatment Boosts Hydrogen Absorption Efficiency for Alloys Under Low Purity",
+        "what_changed": "Researchers developed a rapid surface nitridation technique creating an in-situ protective coating on titanium-iron alloys to resist chemical poisoning caused by impurities like carbon dioxide.",
+        "why_it_matters": "This process holds promise for mitigating surface degradation of hydrogen storage materials caused by low-purity hydrogen streams and improving practical storage system performance.",
+        "uncertainty": "The long-term stability and economic feasibility of this surface modification technology in large-scale industrial cycling remain to be further verified."
+      },
+      {
+        "event_id": "weekly-b5c481cd2149abdd",
+        "evidence_ids": [
+          "6ea7b4a0-655a-4640-9249-f325e1c5fac3"
+        ],
+        "title": "Concerto Biosciences Uses Microfluidic Chip Technology to Map Microbial Community Interactions",
+        "what_changed": "MIT reports that alumni-founded Concerto Biosciences uses kChip to collect microbial interaction data and explore how to predict community performance.",
+        "why_it_matters": "This technology provides high-throughput screening tools for understanding collaborative behaviors of complex microbial communities and developing microbial products for healthcare and agriculture.",
+        "uncertainty": "The actual prediction accuracy of models trained on micro-well chip lab data in open natural or human environments still requires further verification."
+      }
+    ],
+    "next_watch": [
+      {
+        "text": "What do mathematicians report after examining the results described by Google and OpenAI?",
+        "evidence_ids": [
+          "c7237c3a-641c-4fd9-bdfd-788a93f8bb42",
+          "f9b84079-7e35-46df-9169-5521618927d0"
+        ]
+      },
+      {
+        "text": "Can approved developers reproduce FEAGINE’s reported results on new robot arms?",
+        "evidence_ids": [
+          "56f265f8-2938-42e3-bca5-cd04b1592821"
+        ]
+      },
+      {
+        "text": "How do subsequent disclosures describe margins at Sunwoda’s battery unit?",
+        "evidence_ids": [
+          "24d33d22-1580-41dc-8c83-3b51ffae8c55"
+        ]
+      }
+    ]
+  }
+}

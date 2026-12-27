@@ -164,7 +164,8 @@ def final_inputs(source, issue, source_id, copy_path):
     replies = load_json(source / 'model-response-texts.json')
     purposes = ['automated_editorial_check', 'bounded_revision']
     calls = prior.get('prior_run_calls', []) + prior.get('calls', [])
-    if (prior.get('status') != 'failed' or prior.get('validation_error') != 'model_json_invalid_json'
+    if (prior.get('status') != 'failed' or prior.get('validation_error') not in {
+            'model_json_invalid_json', 'weekly_new_issue_title_must_be_concise'}
             or prior.get('recovered_from_publication_run_id') != original_id or prior.get('week') != issue
             or prior.get('total_cloud_llm_calls_including_initial') != 3
             or [c.get('purpose') for c in calls] != ['draft', *purposes]
