@@ -1,7 +1,7 @@
-# Homepage field dial
+# Homepage field data flow
 
 The two homepages load a small controller and a stylesheet. The controller
-imports the local Three.js scene only when the dial enters the viewport.
+imports the local Three.js curve module only when the selector enters the viewport.
 All labels, counts and destinations come from the same links in
 `#field-grid` used by the plain HTML index. The domain exporter omits both
 tags from the other pages.
@@ -16,10 +16,13 @@ in package.json and in the two homepage script tags. Rename the stylesheet
 and both references when changing its contents. The scene chunk uses a
 content hash. Keep the existing deployed chunk available for older clients.
 
-Each entry in `exhibits` in `sculptures.js` pairs a model builder with its
-initial pitch and yaw. The builder uses the workshop primitives. Each mesh
-has its own geometry and a finish (sRGB and surface type). These parts are
-combined into one indexed geometry for both WebGL and the software fallback.
-Unrecognized domains use the three-layer brand mark and remain selectable.
+The active stage uses Three.js cubic curves sampled by arc length and
+drawn with Canvas 2D. Its static fibre layer is cached until the selected
+field or dimensions change. The animation illustrates routing only. Article
+counts remain in the text UI. Rows follow the domain registry automatically.
+Manual selection locks the field and keeps particles flowing. Pause and
+reduced motion both work without disabling any links.
+
+The earlier miniature scenes stay available to clients with cached HTML.
 Preserve the MIT notice under `web/public/licenses/three.txt` when updating
 the Three.js dependency.
